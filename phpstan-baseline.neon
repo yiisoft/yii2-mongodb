@@ -3816,11 +3816,6 @@ parameters:
 			count: 1
 			path: src/file/StreamWrapper.php
 
-		-
-			message: '#^Method yii\\mongodb\\file\\StreamWrapper\:\:fetchCollection\(\) should return yii\\mongodb\\file\\Collection but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: src/file/StreamWrapper.php
 
 		-
 			message: '#^Method yii\\mongodb\\file\\StreamWrapper\:\:fileStatisticsTemplate\(\) return type has no value type specified in iterable type array\.$#'
