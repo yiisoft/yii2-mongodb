@@ -8,6 +8,7 @@
 
 namespace yiiunit\extensions\mongodb\file;
 
+use yii\base\InvalidConfigException;
 use yiiunit\extensions\mongodb\TestCase;
 
 class StreamWrapperTest extends TestCase
@@ -20,6 +21,7 @@ class StreamWrapperTest extends TestCase
         }
 
         $this->dropFileCollection('fs');
+        $this->dropFileCollection('custom');
 
         parent::tearDown();
     }
@@ -119,5 +121,79 @@ class StreamWrapperTest extends TestCase
         fseek($resource, 0, SEEK_END);
         $position = ftell($resource);
         $this->assertEquals(9, $position);
+    }
+
+    public function testWriteResourceWithCollectionOption(): void
+    {
+        $connection = $this->getConnection();
+        $this->mockApplication([
+            'components' => [
+                'mongodb' => $connection
+            ],
+        ]);
+
+        $connection->registerFileStreamWrapper(true);
+        $databaseName = $connection->getDefaultDatabaseName();
+        $collection = $connection->getFileCollection('custom');
+        $context = stream_context_create([
+            $connection->fileStreamProtocol => ['collection' => $collection],
+        ]);
+
+        $url = "gridfs://{$databaseName}.fs?filename=test.txt";
+        $resource = fopen($url, 'w', false, $context);
+        $this->assertIsResource($resource);
+        fwrite($resource, 'custom content');
+        fclose($resource);
+
+        $document = $collection->findOne(['filename' => 'test.txt']);
+        $this->assertNotEmpty($document);
+        $this->assertEquals('custom content', $document['file']->toString());
+        $this->assertEmpty($connection->getFileCollection()->findOne(['filename' => 'test.txt']));
+    }
+
+    public function testReadResourceWithCollectionOption(): void
+    {
+        $connection = $this->getConnection();
+        $this->mockApplication([
+            'components' => [
+                'mongodb' => $connection
+            ],
+        ]);
+
+        $collection = $connection->getFileCollection('custom');
+        $document = $collection->createUpload()->addContent('custom content')->complete();
+
+        $connection->registerFileStreamWrapper(true);
+        $databaseName = $connection->getDefaultDatabaseName();
+        $context = stream_context_create([
+            $connection->fileStreamProtocol => ['collection' => $collection],
+        ]);
+
+        $url = "gridfs://{$databaseName}.fs?_id=" . $document['_id'];
+        $resource = fopen($url, 'r', false, $context);
+        $this->assertIsResource($resource);
+
+        $this->assertEquals('custom content', stream_get_contents($resource));
+    }
+
+    public function testInvalidCollectionOption(): void
+    {
+        $connection = $this->getConnection();
+        $this->mockApplication([
+            'components' => [
+                'mongodb' => $connection
+            ],
+        ]);
+
+        $connection->registerFileStreamWrapper(true);
+        $databaseName = $connection->getDefaultDatabaseName();
+        $context = stream_context_create([
+            $connection->fileStreamProtocol => ['collection' => 'not-a-collection'],
+        ]);
+
+        $this->expectException(InvalidConfigException::class);
+        $this->expectExceptionMessage('"collection" context option should be an instance of');
+
+        fopen("gridfs://{$databaseName}.fs?filename=test.txt", 'r', false, $context);
     }
 }

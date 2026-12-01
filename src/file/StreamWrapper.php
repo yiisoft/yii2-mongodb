@@ -197,7 +197,7 @@ class StreamWrapper extends BaseObject
 
         if (isset($contextOptions[$this->_protocol]['collection'])) {
             $collection = $contextOptions[$this->_protocol]['collection'];
-            if ($collection instanceof Collection) {
+            if (!$collection instanceof Collection) {
                 throw new InvalidConfigException('"collection" context option should be an instance of "' . Collection::className() . '"');
             }
 
