@@ -4,7 +4,7 @@ Yii Framework 2 mongodb extension Change Log
 3.0.6 under development
 -----------------------
 
-- no changes in this release.
+- Bug #418: Fix the inverted check of the `collection` context option in `yii\mongodb\file\StreamWrapper`, which rejected a valid `file\Collection` and accepted anything else (iefken)
 
 
 3.0.5 November 03, 2026
