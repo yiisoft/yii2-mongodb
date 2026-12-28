@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use yii\base\BaseObject;
@@ -27,6 +29,7 @@ use Yii;
  * }
  * ```
  *
+ * @implements \Iterator<array-key, mixed>
  * @author Paul Klimov <klimov.paul@gmail.com>
  * @since 2.1
  */
@@ -53,7 +56,7 @@ class BatchQueryResult extends BaseObject implements \Iterator
     public $each = false;
 
     /**
-     * @var array the data retrieved in the current batch
+     * @var array<array-key, mixed>|null the data retrieved in the current batch
      */
     private $_batch;
     /**
@@ -61,11 +64,11 @@ class BatchQueryResult extends BaseObject implements \Iterator
      */
     private $_value;
     /**
-     * @var string|int the key for the current iteration
+     * @var string|int|null the key for the current iteration
      */
     private $_key;
     /**
-     * @var \Iterator
+     * @var \Iterator<array-key, mixed>|null
      */
     private $_iterator;
 
@@ -74,8 +77,7 @@ class BatchQueryResult extends BaseObject implements \Iterator
      * Resets the batch query.
      * This method will clean up the existing batch query so that a new batch query can be performed.
      */
-    #[\ReturnTypeWillChange]
-    public function reset()
+    public function reset(): void
     {
         $this->_iterator = null;
         $this->_batch = null;
@@ -101,7 +103,7 @@ class BatchQueryResult extends BaseObject implements \Iterator
     #[\ReturnTypeWillChange]
     public function next()
     {
-        if ($this->_batch === null || !$this->each || $this->each && next($this->_batch) === false) {
+        if ($this->_batch === null || !$this->each || next($this->_batch) === false) {
             $this->_batch = $this->fetchData();
             reset($this->_batch);
         }
@@ -111,19 +113,19 @@ class BatchQueryResult extends BaseObject implements \Iterator
             if ($this->query->indexBy !== null) {
                 $this->_key = key($this->_batch);
             } elseif (key($this->_batch) !== null) {
-                $this->_key = $this->_key === null ? 0 : $this->_key + 1;
+                $this->_key = $this->_key === null ? 0 : (int) $this->_key + 1;
             } else {
                 $this->_key = null;
             }
         } else {
             $this->_value = $this->_batch;
-            $this->_key = $this->_key === null ? 0 : $this->_key + 1;
+            $this->_key = $this->_key === null ? 0 : (int) $this->_key + 1;
         }
     }
 
     /**
      * Fetches the next batch of data.
-     * @return array the data fetched
+     * @return array<array-key, mixed> the data fetched
      */
     protected function fetchData()
     {
@@ -133,12 +135,7 @@ class BatchQueryResult extends BaseObject implements \Iterator
             $token = 'fetch cursor id = ' . $cursor->getId();
             Yii::info($token, __METHOD__);
 
-            if ($cursor instanceof \Iterator) {
-                $this->_iterator = $cursor;
-            } else {
-                $this->_iterator = new \IteratorIterator($cursor);
-            }
-
+            $this->_iterator = $cursor;
             $this->_iterator->rewind();
         }
 
@@ -158,7 +155,7 @@ class BatchQueryResult extends BaseObject implements \Iterator
     /**
      * Returns the index of the current dataset.
      * This method is required by the interface Iterator.
-     * @return int the index of the current row.
+     * @return int|string|null the index of the current row.
      */
     #[\ReturnTypeWillChange]
     public function key()

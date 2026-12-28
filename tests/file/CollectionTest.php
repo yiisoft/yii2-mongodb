@@ -6,18 +6,21 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\file;
 
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Group;
 use MongoDB\BSON\ObjectID;
 use yii\mongodb\file\Cursor;
 use yii\mongodb\file\Download;
 use yiiunit\extensions\mongodb\TestCase;
 
-/**
- * @group file
- */
-class CollectionTest extends TestCase
+#[Group('file')]
+final class CollectionTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropFileCollection('fs');
@@ -26,23 +29,23 @@ class CollectionTest extends TestCase
 
     // Tests :
 
-    public function testGetChunkCollection()
+    public function testGetChunkCollection(): void
     {
         $collection = $this->getConnection()->getFileCollection();
         $chunkCollection = $collection->getChunkCollection();
-        $this->assertTrue($chunkCollection instanceof \yii\mongodb\Collection);
-        $this->assertTrue($chunkCollection->database instanceof \yii\mongodb\Database);
+        self::assertSame(\yii\mongodb\Collection::class, $chunkCollection::class);
+        self::assertSame(\yii\mongodb\Database::class, $chunkCollection->database::class);
     }
 
-    public function testGetFileCollection()
+    public function testGetFileCollection(): void
     {
         $collection = $this->getConnection()->getFileCollection();
         $fileCollection = $collection->getFileCollection();
-        $this->assertTrue($fileCollection instanceof \yii\mongodb\Collection);
-        $this->assertTrue($fileCollection->database instanceof \yii\mongodb\Database);
+        self::assertSame(\yii\mongodb\Collection::class, $fileCollection::class);
+        self::assertSame(\yii\mongodb\Database::class, $fileCollection->database::class);
     }
 
-    public function testEnsureIndexes()
+    public function testEnsureIndexes(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -58,20 +61,23 @@ class CollectionTest extends TestCase
         $this->assertCount(2, $collection->listIndexes());
     }
 
-    public function testFind()
+    public function testFind(): void
     {
         $collection = $this->getConnection()->getFileCollection();
         $cursor = $collection->find();
-        $this->assertTrue($cursor instanceof Cursor);
+        self::assertSame(Cursor::class, $cursor::class);
+        self::assertSame($cursor->getInnerIterator()->getServer()->getHost(), $cursor->getServer()->getHost());
+        self::assertSame($cursor->getInnerIterator()->isDead(), $cursor->isDead());
+        self::assertSame(0, $cursor->count());
     }
 
-    public function testInsertFile()
+    public function testInsertFile(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
         $filename = __FILE__;
         $id = $collection->insertFile($filename);
-        $this->assertTrue($id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $id);
 
         $files = $this->findAll($collection);
         $this->assertEquals(1, count($files));
@@ -81,27 +87,25 @@ class CollectionTest extends TestCase
         $this->assertEquals(filesize($filename), $file['length']);
     }
 
-    public function testInsertFileContent()
+    public function testInsertFileContent(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
         $bytes = 'Test file content';
         $id = $collection->insertFileContent($bytes);
-        $this->assertTrue($id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $id);
 
         $files = $this->findAll($collection);
         $this->assertEquals(1, count($files));
 
         /* @var $file Download */
         $file = $files[0];
-        $this->assertTrue($file['file'] instanceof Download);
+        self::assertInstanceOf(Download::class, $file['file']);
         $this->assertEquals($bytes, $file['file']->getBytes());
     }
 
-    /**
-     * @depends testInsertFileContent
-     */
-    public function testGet()
+    #[Depends('testInsertFileContent')]
+    public function testGet(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -109,14 +113,12 @@ class CollectionTest extends TestCase
         $id = $collection->insertFileContent($bytes);
 
         $file = $collection->get($id);
-        $this->assertTrue($file instanceof Download);
+        self::assertInstanceOf(Download::class, $file);
         $this->assertEquals($bytes, $file->getBytes());
     }
 
-    /**
-     * @depends testGet
-     */
-    public function testDeleteFile()
+    #[Depends('testGet')]
+    public function testDeleteFile(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -129,10 +131,8 @@ class CollectionTest extends TestCase
         $this->assertNull($file);
     }
 
-    /**
-     * @depends testInsertFileContent
-     */
-    public function testRemove()
+    #[Depends('testInsertFileContent')]
+    public function testRemove(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 

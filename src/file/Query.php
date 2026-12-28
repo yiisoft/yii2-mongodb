@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\file;
 
 use Yii;
@@ -32,7 +34,7 @@ class Query extends \yii\mongodb\Query
     public function getCollection($db = null)
     {
         if ($db === null) {
-            $db = Yii::$app->get('mongodb');
+            $db = Yii::$app->mongodb;
         }
 
         return $db->getFileCollection($this->from);

@@ -6,26 +6,28 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\file;
 
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Group;
 use MongoDB\BSON\ObjectID;
 use Yii;
 use yii\helpers\FileHelper;
 use yiiunit\extensions\mongodb\TestCase;
-use yii\mongodb\file\ActiveQuery;
 use yiiunit\extensions\mongodb\data\ar\file\ActiveRecord;
 use yiiunit\extensions\mongodb\data\ar\file\CustomerFile;
 
-/**
- * @group file
- */
-class ActiveRecordTest extends TestCase
+#[Group('file')]
+final class ActiveRecordTest extends TestCase
 {
     /**
-     * @var array[] list of test rows.
+     * @var array<array-key, mixed>[] list of test rows.
      */
-    protected $testRows = [];
+    protected array $testRows = [];
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -38,6 +40,7 @@ class ActiveRecordTest extends TestCase
         }
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $filePath = $this->getTestFilePath();
@@ -51,7 +54,8 @@ class ActiveRecordTest extends TestCase
     /**
      * @return string test file path.
      */
-    protected function getTestFilePath()
+    #[\Override]
+    protected function getTestFilePath(): string
     {
         return Yii::getAlias('@yiiunit/extensions/mongodb/runtime') . DIRECTORY_SEPARATOR . basename(get_class($this)) . '_' . getmypid();
     }
@@ -59,7 +63,7 @@ class ActiveRecordTest extends TestCase
     /**
      * Sets up test rows.
      */
-    protected function setUpTestRows()
+    protected function setUpTestRows(): void
     {
         $collection = $this->getConnection()->getFileCollection(CustomerFile::collectionName());
         $rows = [];
@@ -78,29 +82,29 @@ class ActiveRecordTest extends TestCase
 
     // Tests :
 
-    public function testFind()
+    public function testFind(): void
     {
         // find one
         $result = CustomerFile::find();
-        $this->assertTrue($result instanceof ActiveQuery);
+        self::assertSame(\yiiunit\extensions\mongodb\data\ar\file\CustomerFileQuery::class, $result::class);
         $customer = $result->one();
-        $this->assertTrue($customer instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customer);
 
         // find all
         $customers = CustomerFile::find()->all();
         $this->assertCount(10, $customers);
-        $this->assertTrue($customers[0] instanceof CustomerFile);
-        $this->assertTrue($customers[1] instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customers[0]);
+        self::assertInstanceOf(CustomerFile::class, $customers[1]);
 
         // find by _id
         $testId = $this->testRows[0]['_id'];
         $customer = CustomerFile::findOne($testId);
-        $this->assertTrue($customer instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customer);
         $this->assertEquals($testId, $customer->_id);
 
         // find by column values
         $customer = CustomerFile::findOne(['tag' => 'tag5']);
-        $this->assertTrue($customer instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customer);
         $this->assertEquals($this->testRows[4]['_id'], $customer->_id);
         $this->assertEquals('tag5', $customer->tag);
         $customer = CustomerFile::findOne(['tag' => 'unexisting tag']);
@@ -108,7 +112,7 @@ class ActiveRecordTest extends TestCase
 
         // find by attributes
         $customer = CustomerFile::find()->where(['status' => 4])->one();
-        $this->assertTrue($customer instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customer);
         $this->assertEquals(4, $customer->status);
 
         // find count, sum, average, min, max, distinct
@@ -126,24 +130,25 @@ class ActiveRecordTest extends TestCase
         // asArray
         $testRow = $this->testRows[2];
         $customer = CustomerFile::find()->where(['_id' => $testRow['_id']])->asArray()->one();
+        self::assertIsArray($customer);
         $this->assertEquals($testRow['_id'], $customer['_id']);
         $this->assertEquals($testRow['tag'], $customer['tag']);
         $this->assertEquals($testRow['status'], $customer['status']);
 
         // indexBy
         $customers = CustomerFile::find()->indexBy('tag')->all();
-        $this->assertTrue($customers['tag1'] instanceof CustomerFile);
-        $this->assertTrue($customers['tag2'] instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customers['tag1']);
+        self::assertInstanceOf(CustomerFile::class, $customers['tag2']);
 
         // indexBy callable
         $customers = CustomerFile::find()->indexBy(function ($customer) {
             return $customer->status . '-' . $customer->status;
         })->all();
-        $this->assertTrue($customers['1-1'] instanceof CustomerFile);
-        $this->assertTrue($customers['2-2'] instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customers['1-1']);
+        self::assertInstanceOf(CustomerFile::class, $customers['2-2']);
     }
 
-    public function testInsert()
+    public function testInsert(): void
     {
         $record = new CustomerFile();
         $record->tag = 'new new';
@@ -153,38 +158,36 @@ class ActiveRecordTest extends TestCase
 
         $record->save();
 
-        $this->assertTrue($record->_id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $record->_id);
         $this->assertFalse($record->isNewRecord);
 
         $fileContent = $record->getFileContent();
         $this->assertEmpty($fileContent);
     }
 
-    /**
-     * @depends testInsert
-     */
-    public function testInsertFile()
+    #[Depends('testInsert')]
+    public function testInsertFile(): void
     {
         $record = new CustomerFile();
         $record->tag = 'new new';
         $record->status = 7;
 
         $fileName = __FILE__;
+        $contents = file_get_contents($fileName);
+        self::assertIsString($contents);
         $record->setAttribute('file', $fileName);
 
         $record->save();
 
-        $this->assertTrue($record->_id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $record->_id);
         $this->assertFalse($record->isNewRecord);
 
         $fileContent = $record->getFileContent();
         $this->assertEquals(file_get_contents($fileName), $fileContent);
     }
 
-    /**
-     * @depends testInsert
-     */
-    public function testInsertFileContent()
+    #[Depends('testInsert')]
+    public function testInsertFileContent(): void
     {
         $record = new CustomerFile();
         $record->tag = 'new new';
@@ -195,17 +198,15 @@ class ActiveRecordTest extends TestCase
 
         $record->save();
 
-        $this->assertTrue($record->_id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $record->_id);
         $this->assertFalse($record->isNewRecord);
 
         $fileContent = $record->getFileContent();
         $this->assertEquals($newFileContent, $fileContent);
     }
 
-    /**
-     * @depends testInsert
-     */
-    public function testUpdate()
+    #[Depends('testInsert')]
+    public function testUpdate(): void
     {
         $record = new CustomerFile();
         $record->tag = 'new new';
@@ -214,7 +215,7 @@ class ActiveRecordTest extends TestCase
 
         // save
         $record = CustomerFile::findOne($record->_id);
-        $this->assertTrue($record instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $record);
         $this->assertEquals(7, $record->status);
         $this->assertFalse($record->isNewRecord);
 
@@ -223,6 +224,7 @@ class ActiveRecordTest extends TestCase
         $this->assertEquals(9, $record->status);
         $this->assertFalse($record->isNewRecord);
         $record2 = CustomerFile::findOne($record->_id);
+        self::assertNotNull($record2);
         $this->assertEquals(9, $record2->status);
 
         // updateAll
@@ -230,14 +232,13 @@ class ActiveRecordTest extends TestCase
         $ret = CustomerFile::updateAll(['status' => 55], $pk);
         $this->assertEquals(1, $ret);
         $record = CustomerFile::findOne($pk);
+        self::assertNotNull($record);
         $this->assertEquals(55, $record->status);
     }
 
-    /**
-     * @depends testUpdate
-     * @depends testInsertFileContent
-     */
-    public function testUpdateFile()
+    #[Depends('testUpdate')]
+    #[Depends('testInsertFileContent')]
+    public function testUpdateFile(): void
     {
         $record = new CustomerFile();
         $record->tag = 'new new';
@@ -248,22 +249,22 @@ class ActiveRecordTest extends TestCase
 
         $updateFileName = __FILE__;
         $record = CustomerFile::findOne($record->_id);
+        self::assertNotNull($record);
         $record->setAttribute('file', $updateFileName);
         $record->status = 55;
         $record->save();
         $this->assertEquals(file_get_contents($updateFileName), $record->getFileContent());
 
         $record2 = CustomerFile::findOne($record->_id);
+        self::assertNotNull($record2);
         $this->assertEquals($record->status, $record2->status);
         $this->assertEquals(file_get_contents($updateFileName), $record2->getFileContent());
         $this->assertEquals($record->tag, $record2->tag);
     }
 
-    /**
-     * @depends testUpdate
-     * @depends testInsertFileContent
-     */
-    public function testUpdateFileContent()
+    #[Depends('testUpdate')]
+    #[Depends('testInsertFileContent')]
+    public function testUpdateFileContent(): void
     {
         $record = new CustomerFile();
         $record->tag = 'new new';
@@ -274,20 +275,20 @@ class ActiveRecordTest extends TestCase
 
         $updateFileContent = 'New updated file content';
         $record = CustomerFile::findOne($record->_id);
+        self::assertNotNull($record);
         $record->setAttribute('newFileContent', $updateFileContent);
         $record->status = 55;
         $record->save();
         $this->assertEquals($updateFileContent, $record->getFileContent());
 
         $record2 = CustomerFile::findOne($record->_id);
+        self::assertNotNull($record2);
         $this->assertEquals($record->status, $record2->status);
         $this->assertEquals($updateFileContent, $record2->getFileContent());
     }
 
-    /**
-     * @depends testInsertFileContent
-     */
-    public function testWriteFile()
+    #[Depends('testInsertFileContent')]
+    public function testWriteFile(): void
     {
         $record = new CustomerFile();
         $record->tag = 'new new';
@@ -302,14 +303,13 @@ class ActiveRecordTest extends TestCase
 
         $record2 = CustomerFile::findOne($record->_id);
         $outputFileName = $this->getTestFilePath() . DIRECTORY_SEPARATOR . 'out_refreshed.txt';
+        self::assertNotNull($record2);
         $this->assertTrue($record2->writeFile($outputFileName));
         $this->assertEquals($newFileContent, file_get_contents($outputFileName));
     }
 
-    /**
-     * @depends testInsertFileContent
-     */
-    public function testGetFileResource()
+    #[Depends('testInsertFileContent')]
+    public function testGetFileResource(): void
     {
         $record = new CustomerFile();
         $record->tag = 'new new';
@@ -319,23 +319,25 @@ class ActiveRecordTest extends TestCase
         $record->save();
 
         $fileResource = $record->getFileResource();
+        self::assertIsResource($fileResource);
         $contents = stream_get_contents($fileResource);
         fclose($fileResource);
         $this->assertEquals($newFileContent, $contents);
 
         $record2 = CustomerFile::findOne($record->_id);
+        self::assertNotNull($record2);
         $fileResource = $record2->getFileResource();
+        self::assertIsResource($fileResource);
         $contents = stream_get_contents($fileResource);
         fclose($fileResource);
         $this->assertEquals($newFileContent, $contents);
     }
 
     /**
-     * @depends testInsert
-     *
      * @see https://github.com/yiisoft/yii2-mongodb/pull/146
      */
-    public function testInsertCustomId()
+    #[Depends('testInsert')]
+    public function testInsertCustomId(): void
     {
         $record = new CustomerFile();
         $record->_id = 'custom';

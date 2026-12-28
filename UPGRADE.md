@@ -8,6 +8,11 @@ if you want to upgrade from version A to version C and there is
 version B between A and C, you need to following the instructions
 for both A and B.
 
+Upgrade from 3.0.5
+----------------------
+
+* Upgrade the MongoDB PHP extension to 2.6.0 or later and the MongoDB server to 4.4 or later.
+
 Upgrade from 3.0.2
 ----------------------
 * MongoDB PHP extension min version raised up to 1.20.1. You should upgrade your environment in case you are

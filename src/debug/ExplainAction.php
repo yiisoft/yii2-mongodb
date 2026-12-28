@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\debug;
 
 use yii\base\Action;
@@ -36,6 +38,9 @@ class ExplainAction extends Action
      */
     public function run($seq, $tag)
     {
+        if (!$this->controller instanceof \yii\debug\controllers\DefaultController) {
+            throw new \yii\base\InvalidConfigException('The debug controller is required.');
+        }
         $this->controller->loadData($tag);
 
         $timings = $this->panel->calculateTimings();
@@ -63,11 +68,11 @@ class ExplainAction extends Action
      * Runs explain command over the query
      *
      * @param string $queryString query log string.
-     * @return array|false explain results, `false` on failure.
+     * @return array<array-key, mixed>|false explain results, `false` on failure.
      */
     protected function explainQuery($queryString)
     {
-        /* @var $connection \yii\mongodb\Connection */
+        /** @var \yii\mongodb\Connection $connection */
         $connection = $this->panel->getDb();
 
         $queryInfo = Json::decode($queryString);
@@ -82,15 +87,15 @@ class ExplainAction extends Action
             $queryInfo['filer'] = $this->prepareQueryFiler($queryInfo['filer']);
         }
 
-        return $connection->createCommand($databaseName)->explain($collectionName, $queryInfo);
+        return $connection->createCommand([], $databaseName)->explain($collectionName, $queryInfo);
     }
 
     /**
      * Prepare query filer for explain.
      * Converts BSON object log entries into actual objects.
      *
-     * @param array $query raw query filter.
-     * @return array|string prepared query
+     * @param array<array-key, mixed> $query raw query filter.
+     * @return array<array-key, mixed> prepared query
      */
     private function prepareQueryFiler($query)
     {

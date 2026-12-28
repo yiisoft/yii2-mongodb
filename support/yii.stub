@@ -1,0 +1,84 @@
+<?php
+
+namespace yii\base;
+
+class BaseObject {}
+
+namespace yii\db;
+
+class Connection {}
+
+// Yii's query interfaces are shared by SQL and non-SQL drivers.
+/** @template TConnection of object = Connection */
+interface QueryInterface
+{
+    /**
+     * @param TConnection|null $db
+     * @return array<array-key, mixed>
+     */
+    public function all($db = null);
+
+    /**
+     * @param TConnection|null $db
+     * @return array<array-key, mixed>|object|false|null
+     */
+    public function one($db = null);
+
+    /**
+     * @param string $q
+     * @param TConnection|null $db
+     * @return int|string|null
+     */
+    public function count($q = '*', $db = null);
+
+    /**
+     * @param TConnection|null $db
+     * @return bool
+     */
+    public function exists($db = null);
+}
+
+/**
+ * @template TConnection of object = Connection
+ * @extends QueryInterface<TConnection>
+ */
+interface ActiveQueryInterface extends QueryInterface
+{
+    /**
+     * @param TConnection|null $db
+     * @return array<array-key, mixed>|object|false|null
+     */
+    public function one($db = null);
+}
+
+namespace yii\test;
+
+abstract class DbFixture
+{
+    // DbFixture::init() resolves any BaseObject via Instance::ensure().
+    /** @var \yii\base\BaseObject|array<string, mixed>|string */
+    public $db;
+}
+
+abstract class BaseActiveFixture
+{
+    /** @var class-string|null */
+    public $modelClass;
+}
+
+namespace yii\web;
+
+abstract class MultiFieldSession
+{
+    /** @var callable|null */
+    public $readCallback;
+}
+
+namespace yii\gii;
+
+abstract class Generator
+{
+    // Gii also accepts callbacks for lazy completion data.
+    /** @return array<string, array<array-key, mixed>|callable> */
+    public function autoCompleteData() {}
+}

@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use MongoDB\BSON\Binary;
@@ -29,8 +31,8 @@ class LogBuilder extends BaseObject
 {
     /**
      * Generate log/profile token.
-     * @param string|array $namespace command namespace
-     * @param array $data command data.
+     * @param string|array<array-key, mixed> $namespace command namespace
+     * @param array<array-key, mixed> $data command data.
      * @return string token.
      */
     public function generateToken($namespace, $data = [])
@@ -48,7 +50,7 @@ class LogBuilder extends BaseObject
      */
     public function encodeData($data)
     {
-        return json_encode($this->processData($data));
+        return json_encode($this->processData($data), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -81,7 +83,7 @@ class LogBuilder extends BaseObject
                 $data = get_class($data) . '(...)';
             } else {
                 $result = [];
-                foreach ($data as $name => $value) {
+                foreach ($data instanceof \Traversable ? $data : get_object_vars($data) as $name => $value) {
                     $result[$name] = $value;
                 }
                 $data = $result;

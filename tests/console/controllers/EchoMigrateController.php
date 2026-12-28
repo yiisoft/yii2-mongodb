@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\console\controllers;
 
 use yii\mongodb\console\controllers\MigrateController;
@@ -18,8 +20,9 @@ class EchoMigrateController extends MigrateController
     /**
      * {@inheritdoc}
      */
-    public function stdout($string)
+    public function stdout($string): int
     {
         echo $string;
+        return strlen($string);
     }
 }

@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use MongoDB\BSON\Binary;
@@ -53,7 +55,7 @@ abstract class ActiveRecord extends BaseActiveRecord
      */
     public static function getDb()
     {
-        return Yii::$app->get('mongodb');
+        return Yii::$app->mongodb;
     }
 
     /**
@@ -64,10 +66,10 @@ abstract class ActiveRecord extends BaseActiveRecord
      * Customer::updateAll(['status' => 1], ['status' => 2]);
      * ```
      *
-     * @param array $attributes attribute values (name-value pairs) to be saved into the collection
-     * @param array $condition description of the objects to update.
+     * @param array<array-key, mixed> $attributes attribute values (name-value pairs) to be saved into the collection
+     * @param array<array-key, mixed> $condition description of the objects to update.
      * Please refer to [[Query::where()]] on how to specify this parameter.
-     * @param array $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
      * @return int the number of documents updated.
      */
     public static function updateAll($attributes, $condition = [], $options = [])
@@ -83,11 +85,11 @@ abstract class ActiveRecord extends BaseActiveRecord
      * Customer::updateAllCounters(['age' => 1]);
      * ```
      *
-     * @param array $counters the counters to be updated (attribute name => increment value).
+     * @param array<array-key, mixed> $counters the counters to be updated (attribute name => increment value).
      * Use negative values if you want to decrement the counters.
-     * @param array $condition description of the objects to update.
+     * @param array<array-key, mixed> $condition description of the objects to update.
      * Please refer to [[Query::where()]] on how to specify this parameter.
-     * @param array $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
      * @return int the number of documents updated.
      */
     public static function updateAllCounters($counters, $condition = [], $options = [])
@@ -105,9 +107,9 @@ abstract class ActiveRecord extends BaseActiveRecord
      * Customer::deleteAll(['status' => 3]);
      * ```
      *
-     * @param array $condition description of the objects to delete.
+     * @param array<array-key, mixed> $condition description of the objects to delete.
      * Please refer to [[Query::where()]] on how to specify this parameter.
-     * @param array $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
      * @return int the number of documents deleted.
      */
     public static function deleteAll($condition = [], $options = [])
@@ -121,7 +123,7 @@ abstract class ActiveRecord extends BaseActiveRecord
      */
     public static function find()
     {
-        return Yii::createObject(ActiveQuery::className(), [get_called_class()]);
+        return Yii::createObject(ActiveQuery::class, [get_called_class()]);
     }
 
     /**
@@ -135,7 +137,7 @@ abstract class ActiveRecord extends BaseActiveRecord
      * By default this method returns the class name as the collection name by calling [[Inflector::camel2id()]].
      * For example, 'Customer' becomes 'customer', and 'OrderItem' becomes
      * 'order_item'. You may override this method if the collection is not named after this convention.
-     * @return string|array the collection name
+     * @return string|array<array-key, mixed> the collection name
      */
     public static function collectionName()
     {
@@ -178,7 +180,7 @@ abstract class ActiveRecord extends BaseActiveRecord
      * ```
      *
      * @throws \yii\base\InvalidConfigException if not implemented
-     * @return array list of attribute names.
+     * @return array<array-key, mixed> list of attribute names.
      */
     public function attributes()
     {
@@ -218,7 +220,7 @@ abstract class ActiveRecord extends BaseActiveRecord
      *
      * @param bool $runValidation whether to perform validation before saving the record.
      * If the validation fails, the record will not be inserted into the collection.
-     * @param array $attributes list of attributes that need to be saved. Defaults to null,
+     * @param array<array-key, mixed> $attributes list of attributes that need to be saved. Defaults to null,
      * meaning all attributes that are loaded will be saved.
      * @return bool whether the attributes are valid and the record is inserted successfully.
      * @throws \Exception in case insert failed.
@@ -233,7 +235,7 @@ abstract class ActiveRecord extends BaseActiveRecord
             return $this->insertInternal($attributes);
         }
 
-        $result = null;
+        $result = false;
         static::getDb()->transaction(function () use ($attributes, &$result) {
             $result = $this->insertInternal($attributes);
         });
@@ -242,6 +244,8 @@ abstract class ActiveRecord extends BaseActiveRecord
 
     /**
      * @see ActiveRecord::insert()
+     * @param string[]|null $attributes
+     * @return bool
      */
     protected function insertInternal($attributes = null)
     {
@@ -258,10 +262,11 @@ abstract class ActiveRecord extends BaseActiveRecord
             }
         }
         $newId = static::getCollection()->insert($values);
-        if ($newId !== null) {
-            $this->setAttribute('_id', $newId);
-            $values['_id'] = $newId;
+        if ($newId === false) {
+            return false;
         }
+        $this->setAttribute('_id', $newId);
+        $values['_id'] = $newId;
 
         $changedAttributes = array_fill_keys(array_keys($values), null);
         $this->setOldAttributes($values);
@@ -314,7 +319,7 @@ abstract class ActiveRecord extends BaseActiveRecord
      * @param bool $runValidation whether to perform validation (calling [[validate()]])
      * before saving the record. Defaults to `true`. If the validation fails, the record
      * will not be saved to the database and this method will return `false`.
-     * @param array $attributeNames list of attributes that need to be saved. Defaults to `null`,
+     * @param array<array-key, mixed> $attributeNames list of attributes that need to be saved. Defaults to `null`,
      * meaning all attributes that are loaded from DB will be saved.
      * @return int|false the number of rows affected, or false if validation fails
      * or [[beforeSave()]] stops the updating process.
@@ -333,7 +338,7 @@ abstract class ActiveRecord extends BaseActiveRecord
             return $this->updateInternal($attributeNames);
         }
 
-        $result = null;
+        $result = false;
         static::getDb()->transaction(function () use ($attributeNames, &$result) {
             $result = $this->updateInternal($attributeNames);
         });
@@ -343,6 +348,7 @@ abstract class ActiveRecord extends BaseActiveRecord
     /**
      * @see ActiveRecord::update()
      * @throws StaleObjectException
+     * @param string[]|null $attributes
      */
     protected function updateInternal($attributes = null)
     {
@@ -409,7 +415,7 @@ abstract class ActiveRecord extends BaseActiveRecord
             return $this->deleteInternal();
         }
 
-        $result = null;
+        $result = false;
         static::getDb()->transaction(function () use (&$result) {
             $result = $this->deleteInternal();
         });
@@ -419,6 +425,7 @@ abstract class ActiveRecord extends BaseActiveRecord
     /**
      * @see ActiveRecord::delete()
      * @throws StaleObjectException
+     * @return int|false
      */
     protected function deleteInternal()
     {
@@ -460,6 +467,9 @@ abstract class ActiveRecord extends BaseActiveRecord
 
     /**
      * {@inheritdoc}
+     * @param array<array-key, mixed> $fields
+     * @param array<array-key, mixed> $expand
+     * @return array<array-key, mixed>
      */
     public function toArray(array $fields = [], array $expand = [], $recursive = true)
     {
@@ -473,7 +483,7 @@ abstract class ActiveRecord extends BaseActiveRecord
     /**
      * Converts data to array recursively, converting MongoDB BSON objects to readable values.
      * @param mixed $data the data to be converted into an array.
-     * @return array the array representation of the data.
+     * @return array<array-key, mixed> the array representation of the data.
      * @since 2.1
      */
     private function toArrayInternal($data)
@@ -501,7 +511,7 @@ abstract class ActiveRecord extends BaseActiveRecord
     /**
      * Converts MongoDB BSON object to readable value.
      * @param Type $object MongoDB BSON object.
-     * @return array|string object dump value.
+     * @return array<array-key, mixed>|string object dump value.
      * @since 2.1
      */
     private function dumpBsonObject(Type $object)
@@ -520,9 +530,9 @@ abstract class ActiveRecord extends BaseActiveRecord
      * @see https://www.mongodb.com/blog/post/how-to-select--for-update-inside-mongodb-transactions
      * @param mixed $id a document id (primary key > _id)
      * @param string $lockFieldName The name of the field you want to lock.
-     * @param array $modifyOptions list of the options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $modifyOptions list of the options in format: optionName => optionValue.
      * @param Connection $db the Mongo connection uses it to execute the query.
-     * @return ActiveRecord|null the locked document.
+     * @return ActiveRecord|array<string, mixed>|null the locked document.
      * Returns instance of ActiveRecord. Null will be returned if the query does not have a result.
      * @phpcs:disable PSR1.Methods.CamelCapsMethodName.NotCamelCaps
      */
@@ -548,7 +558,7 @@ abstract class ActiveRecord extends BaseActiveRecord
      * @see https://www.mongodb.com/blog/post/how-to-select--for-update-inside-mongodb-transactions
      * notice : you can not use stubborn mode if transaction is started in current session (or use your session with `mySession` parameter).
      * @param mixed $id a document id (primary key > _id)
-     * @param array $options list of options in format:
+     * @param array<array-key, mixed> $options list of options in format:
      *   [
      *     'mySession' => false,        # A custom session instance of ClientSession for start a transaction.
      *     'transactionOptions' => [],  # New transaction options. see $transactionOptions in Transaction::start()
@@ -558,9 +568,10 @@ abstract class ActiveRecord extends BaseActiveRecord
      *     'lockFieldName' => '_lock'   # The name of the field you want to lock. default is '_lock'
      *   ]
      * @param Connection $db the Mongo connection uses it to execute the query.
-     * @return ActiveRecord|null returns the locked document.
+     * @return ActiveRecord|array<string, mixed>|null returns the locked document.
      * Returns instance of ActiveRecord. Null will be returned if the query does not have a result.
      * When the total number of attempts to lock the document passes `try`, conflict error will be thrown
+     * @param string $lockFieldName
      */
     public static function LockDocumentStubbornly($id, $lockFieldName, $options = [], $db = null)
     {
@@ -637,7 +648,7 @@ abstract class ActiveRecord extends BaseActiveRecord
      * should be done in a transaction; and in the "api" scenario, all the operations should be done
      * in a transaction.
      *
-     * @return array the declarations of transactional operations. The array keys are scenarios names,
+     * @return array<array-key, mixed> the declarations of transactional operations. The array keys are scenarios names,
      * and the array values are the corresponding transaction operations.
      */
     public function transactions()

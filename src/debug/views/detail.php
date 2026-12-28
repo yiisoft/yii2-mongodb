@@ -1,8 +1,18 @@
 <?php
 
-/* @var $panel yii\mongodb\debug\MongoDbPanel */
-/* @var $searchModel yii\debug\models\search\Db */
-/* @var $dataProvider yii\data\ArrayDataProvider */
+/**
+ * @link https://www.yiiframework.com/
+ * @copyright Copyright (c) 2008 Yii Software LLC
+ * @license https://www.yiiframework.com/license/
+ */
+
+declare(strict_types=1);
+
+/** @var \yii\web\View $this */
+
+/** @var yii\mongodb\debug\MongoDbPanel $panel */
+/** @var yii\debug\models\search\Db $searchModel */
+/** @var yii\data\ArrayDataProvider $dataProvider */
 
 use yii\helpers\Html;
 use yii\grid\GridView;
@@ -22,9 +32,9 @@ echo GridView::widget([
             'label' => 'Time',
             'value' => function ($data) {
                 $timeInSeconds = $data['timestamp'] / 1000;
-                $millisecondsDiff = (int) (($timeInSeconds - floor($timeInSeconds)) * 1000);
+                $millisecondsDiff = (int) (($timeInSeconds - (int) floor($timeInSeconds)) * 1000);
 
-                return date('H:i:s.', floor($timeInSeconds)) . sprintf('%03d', $millisecondsDiff);
+                return date('H:i:s.', (int) floor($timeInSeconds)) . sprintf('%03d', $millisecondsDiff);
             },
             'headerOptions' => [
                 'class' => 'sort-numerical'
@@ -63,7 +73,7 @@ echo GridView::widget([
                     ]);
                 }
 
-                if ($panel->canBeExplained($data['type'])) {
+                if ($panel->canBeExplained($data['type']) && Yii::$app->controller instanceof \yii\debug\controllers\DefaultController) {
                     $query .= Html::tag('p', '', ['class' => 'db-explain-text']);
 
                     $query .= Html::tag(

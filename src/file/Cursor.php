@@ -6,18 +6,24 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\file;
+
+use MongoDB\BSON\Int64;
+use MongoDB\Driver\CursorInterface;
+use MongoDB\Driver\Server;
 
 /**
  * Cursor is a wrapper around [[\MongoDB\Driver\Cursor]], which allows returning of the
  * record with [[Download]] instance attached.
  *
- * @method \MongoDB\Driver\Cursor getInnerIterator()
+ * @extends \IteratorIterator<mixed, mixed, CursorInterface>
  *
  * @author Paul Klimov <klimov.paul@gmail.com>
  * @since 2.1
  */
-class Cursor extends \IteratorIterator implements \Countable
+class Cursor extends \IteratorIterator implements \Countable, CursorInterface
 {
     /**
      * @var Collection related GridFS collection instance.
@@ -28,23 +34,32 @@ class Cursor extends \IteratorIterator implements \Countable
     /**
      * Constructor.
      * @param Collection $collection
-     * @param \MongoDB\Driver\Cursor $cursor
+     * @param CursorInterface $cursor
      */
-    public function __construct($collection, $cursor)
+    public function __construct(Collection $collection, private readonly CursorInterface $cursor)
     {
         $this->collection = $collection;
         parent::__construct($cursor);
     }
 
+    #[\Override]
+    public function getInnerIterator(): CursorInterface
+    {
+        return $this->cursor;
+    }
+
     /**
      * Return the current element
      * This method is required by the interface [[\Iterator]].
-     * @return mixed current row
+     * @return array<string, mixed>|object|null current row
      */
-    #[\ReturnTypeWillChange]
-    public function current()
+    #[\Override]
+    public function current(): array|object|null
     {
         $value = parent::current();
+        if (!is_array($value)) {
+            return $value;
+        }
         if (!isset($value['file'])) {
             $value['file'] = $this->collection->createDownload(array_intersect_key($value, ['_id' => true, 'filename' => true, 'length' => true, 'chunkSize' => true]));
         }
@@ -52,23 +67,21 @@ class Cursor extends \IteratorIterator implements \Countable
     }
 
     /**
-     * Count elements of this cursor.
+     * Counts the documents by consuming this forward-only cursor.
      * This method is required by the interface [[\Countable]].
      * @return int elements count.
      */
-    #[\ReturnTypeWillChange]
-    public function count()
+    #[\Override]
+    public function count(): int
     {
-        return count($this->cursor);
+        return iterator_count($this);
     }
-
-    // Mock up original cursor interface :
 
     /**
      * Returns an array containing all results for this cursor
-     * @return array containing all results for this cursor.
+     * @return array<array-key, mixed> containing all results for this cursor.
      */
-    public function toArray()
+    public function toArray(): array
     {
         $result = [];
         foreach ($this as $key => $value) {
@@ -81,30 +94,49 @@ class Cursor extends \IteratorIterator implements \Countable
      * Returns the ID for this cursor.
      * @return \MongoDB\BSON\Int64 cursor ID.
      */
-    public function getId()
+    public function getId(): Int64
     {
-        return $this->getInnerIterator()->getId();
+        return $this->cursor->getId();
+    }
+
+    #[\Override]
+    public function key(): ?int
+    {
+        return parent::key();
+    }
+
+    #[\Override]
+    public function getServer(): Server
+    {
+        return $this->cursor->getServer();
+    }
+
+    #[\Override]
+    public function isDead(): bool
+    {
+        return $this->cursor->isDead();
     }
 
     /**
      * Sets a type map to use for BSON unserialization.
-     * @param array $typemap type map.
+     * @param array<array-key, mixed> $typemap type map.
+     * @return void
      */
-    public function setTypeMap($typemap)
+    public function setTypeMap(array $typemap): void
     {
-        $this->getInnerIterator()->setTypeMap($typemap);
+        $this->cursor->setTypeMap($typemap);
     }
 
     /**
      * PHP magic method, which is invoked on attempt of invocation not existing method.
      * It redirects method call to inner iterator.
      * @param string $name method name.
-     * @param array $arguments method arguments
+     * @param array<array-key, mixed> $arguments method arguments
      * @return mixed method result.
      */
     public function __call($name, $arguments)
     {
-        return call_user_func_array([$this->getInnerIterator(), $name], $arguments);
+        return $this->cursor->$name(...$arguments);
     }
 
     /**
@@ -115,7 +147,7 @@ class Cursor extends \IteratorIterator implements \Countable
      */
     public function __set($name, $value)
     {
-        $this->getInnerIterator()->{$name} = $value;
+        $this->cursor->{$name} = $value;
     }
 
     /**
@@ -126,7 +158,7 @@ class Cursor extends \IteratorIterator implements \Countable
      */
     public function __get($name)
     {
-        return $this->getInnerIterator()->{$name};
+        return $this->cursor->{$name};
     }
 
     /**
@@ -136,7 +168,7 @@ class Cursor extends \IteratorIterator implements \Countable
      */
     public function __isset($name)
     {
-        $cursor = $this->getInnerIterator();
+        $cursor = $this->cursor;
         return isset($cursor->$name);
     }
 
@@ -146,7 +178,7 @@ class Cursor extends \IteratorIterator implements \Countable
      */
     public function __unset($name)
     {
-        $cursor = $this->getInnerIterator();
+        $cursor = $this->cursor;
         unset($cursor->$name);
     }
 }

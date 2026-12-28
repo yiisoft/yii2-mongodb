@@ -6,20 +6,25 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\RequiresPhp;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use yii\mongodb\Session;
-use Yii;
 use yii\helpers\ArrayHelper;
 use yiiunit\extensions\mongodb\data\session\DelegatingSessionHandler;
 
-class SessionTest extends TestCase
+final class SessionTest extends TestCase
 {
     /**
      * @var string test session collection name.
      */
-    protected static $sessionCollection = '_test_session';
+    protected static string $sessionCollection = '_test_session';
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection(static::$sessionCollection);
@@ -28,12 +33,11 @@ class SessionTest extends TestCase
 
     /**
      * Creates test session instance.
-     * @return Session session instance.
+     * @param array<string, mixed> $config
      */
-    protected function createSession($config = [])
+    protected function createSession(array $config = []): Session
     {
-        return Yii::createObject(ArrayHelper::merge([
-            'class' => Session::className(),
+        return new Session(ArrayHelper::merge([
             'db' => $this->getConnection(),
             'sessionCollection' => static::$sessionCollection,
         ], $config));
@@ -41,7 +45,7 @@ class SessionTest extends TestCase
 
     // Tests:
 
-    public function testWriteSession()
+    public function testWriteSession(): void
     {
         $session = $this->createSession();
 
@@ -52,7 +56,7 @@ class SessionTest extends TestCase
         $dataSerialized = serialize($data);
         $this->assertTrue($session->writeSession($id, $dataSerialized), 'Unable to write session!');
 
-        $collection = $session->db->getCollection($session->sessionCollection);
+        $collection = $this->getConnection()->getCollection($session->sessionCollection);
         $rows = $this->findAll($collection);
         $this->assertCount(1, $rows, 'No session record!');
 
@@ -75,10 +79,8 @@ class SessionTest extends TestCase
         $this->assertTrue($newRow['expire'] >= $row['expire'], 'Wrong session expire after update!');
     }
 
-    /**
-     * @depends testWriteSession
-     */
-    public function testDestroySession()
+    #[Depends('testWriteSession')]
+    public function testDestroySession(): void
     {
         $session = $this->createSession();
 
@@ -91,15 +93,13 @@ class SessionTest extends TestCase
 
         $this->assertTrue($session->destroySession($id), 'Unable to destroy session!');
 
-        $collection = $session->db->getCollection($session->sessionCollection);
+        $collection = $this->getConnection()->getCollection($session->sessionCollection);
         $rows = $this->findAll($collection);
         $this->assertEmpty($rows, 'Session record not deleted!');
     }
 
-    /**
-     * @depends testWriteSession
-     */
-    public function testReadSession()
+    #[Depends('testWriteSession')]
+    public function testReadSession(): void
     {
         $session = $this->createSession();
 
@@ -113,7 +113,7 @@ class SessionTest extends TestCase
         $sessionData = $session->readSession($id);
         $this->assertEquals($dataSerialized, $sessionData, 'Unable to read session!');
 
-        $collection = $session->db->getCollection($session->sessionCollection);
+        $collection = $this->getConnection()->getCollection($session->sessionCollection);
         list($row) = $this->findAll($collection);
         $newRow = $row;
         $newRow['expire'] = time() - 1;
@@ -124,9 +124,7 @@ class SessionTest extends TestCase
         $this->assertEquals('', $sessionData, 'Expired session read!');
     }
 
-    /**
-     * @depends testWriteSession
-     */
+    #[Depends('testWriteSession')]
     public function testSessionIdExists(): void
     {
         $session = $this->createSession();
@@ -143,10 +141,10 @@ class SessionTest extends TestCase
         $this->assertFalse($session->sessionIdExists($id));
     }
 
-    public function testGcSession()
+    public function testGcSession(): void
     {
         $session = $this->createSession();
-        $collection = $session->db->getCollection($session->sessionCollection);
+        $collection = $this->getConnection()->getCollection($session->sessionCollection);
         $collection->batchInsert([
             [
                 'id' => uniqid(),
@@ -165,10 +163,8 @@ class SessionTest extends TestCase
         $this->assertCount(1, $rows, 'Wrong records count!');
     }
 
-    /**
-     * @depends testWriteSession
-     */
-    public function testWriteCustomField()
+    #[Depends('testWriteSession')]
+    public function testWriteCustomField(): void
     {
         $session = $this->createSession();
         $session->writeCallback = function ($session) {
@@ -179,17 +175,15 @@ class SessionTest extends TestCase
 
         $session->writeSession('test', 'session data');
 
-        $rows = $this->findAll($session->db->getCollection($session->sessionCollection));
+        $rows = $this->findAll($this->getConnection()->getCollection($session->sessionCollection));
 
         $this->assertEquals('session data', $rows[0]['data']);
         $this->assertEquals(15, $rows[0]['user_id']);
     }
 
-    /**
-     * @depends testWriteSession
-     * @runInSeparateProcess
-     */
-    public function testStrictMode()
+    #[Depends('testWriteSession')]
+    #[RunInSeparateProcess]
+    public function testStrictMode(): void
     {
         //non-strict-mode test
         $nonStrictSession = $this->createSession([
@@ -231,9 +225,9 @@ class SessionTest extends TestCase
     /**
      * A configured handler without `validateId()` leaves strict mode to [[Session::openSession()]].
      * PHP 8.6 deprecates such handlers.
-     * @requires PHP < 8.6.0-dev
-     * @runInSeparateProcess
      */
+    #[RequiresPhp('< 8.6.0-dev')]
+    #[RunInSeparateProcess]
     public function testStrictModeWithHandlerWithoutValidateId(): void
     {
         $session = $this->createSession([

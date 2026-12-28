@@ -6,18 +6,21 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use MongoDB\BSON\Javascript;
 use MongoDB\BSON\ObjectID;
 
-class LogBuilderTest extends TestCase
+final class LogBuilderTest extends TestCase
 {
     /**
      * Data provider for [[testEncodeData]].
-     * @return array test data
+     * @return list<array{string|ObjectID|Javascript, string}> test data
      */
-    public function dataProviderEncodeData()
+    public static function dataProviderEncodeData(): array
     {
         return [
             [
@@ -36,12 +39,11 @@ class LogBuilderTest extends TestCase
     }
 
     /**
-     * @dataProvider dataProviderEncodeData
-     *
      * @param mixed $data
      * @param string $expectedResult
      */
-    public function testEncodeData($data, $expectedResult)
+    #[DataProvider('dataProviderEncodeData')]
+    public function testEncodeData(mixed $data, string $expectedResult): void
     {
         $logBuilder = $this->getConnection()->getLogBuilder();
         $this->assertTrue(strcasecmp($expectedResult, $logBuilder->encodeData($data)) === 0);

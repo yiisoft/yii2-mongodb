@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\validators;
 
 use MongoDB\BSON\ObjectID;
@@ -53,6 +55,7 @@ class MongoIdValidator extends Validator
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function init()
     {
@@ -64,6 +67,7 @@ class MongoIdValidator extends Validator
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function validateAttribute($model, $attribute)
     {
@@ -86,16 +90,17 @@ class MongoIdValidator extends Validator
                 }
             }
         } else {
-            $this->addError($model, $attribute, $this->message, []);
+            $this->addError($model, $attribute, $this->message ?? Yii::t('yii', '{attribute} is invalid.'), []);
         }
     }
 
     /**
      * {@inheritdoc}
+     * @return array{string, array{}}|null
      */
     protected function validateValue($value)
     {
-        return is_object($this->parseMongoId($value)) ? null : [$this->message, []];
+        return is_object($this->parseMongoId($value)) ? null : [$this->message ?? Yii::t('yii', '{attribute} is invalid.'), []];
     }
 
     /**
@@ -106,6 +111,9 @@ class MongoIdValidator extends Validator
     {
         if ($value instanceof ObjectID) {
             return $value;
+        }
+        if (!is_string($value)) {
+            return null;
         }
         try {
             return new ObjectID($value);

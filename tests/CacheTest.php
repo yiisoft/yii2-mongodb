@@ -6,18 +6,22 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\Depends;
 use Yii;
 use yii\mongodb\Cache;
 
-class CacheTest extends TestCase
+final class CacheTest extends TestCase
 {
     /**
      * @var string test cache collection name.
      */
-    protected static $cacheCollection = '_test_cache';
+    protected static string $cacheCollection = '_test_cache';
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection(static::$cacheCollection);
@@ -28,10 +32,10 @@ class CacheTest extends TestCase
      * Creates test cache instance.
      * @return Cache cache instance.
      */
-    protected function createCache()
+    protected function createCache(): Cache
     {
         return Yii::createObject([
-            'class' => Cache::className(),
+            'class' => Cache::class,
             'db' => $this->getConnection(),
             'cacheCollection' => static::$cacheCollection,
             'gcProbability' => 0,
@@ -40,7 +44,7 @@ class CacheTest extends TestCase
 
     // Tests:
 
-    public function testSet()
+    public function testSet(): void
     {
         $cache = $this->createCache();
 
@@ -54,7 +58,7 @@ class CacheTest extends TestCase
         $this->assertEquals($newValue, $cache->get($key), 'Unable to update value correctly!');
     }
 
-    public function testAdd()
+    public function testAdd(): void
     {
         $cache = $this->createCache();
 
@@ -68,10 +72,8 @@ class CacheTest extends TestCase
         $this->assertEquals($value, $cache->get($key), 'Original value is lost!');
     }
 
-    /**
-     * @depends testSet
-     */
-    public function testDelete()
+    #[Depends('testSet')]
+    public function testDelete(): void
     {
         $cache = $this->createCache();
 
@@ -83,10 +85,8 @@ class CacheTest extends TestCase
         $this->assertEquals(false, $cache->get($key), 'Value is not deleted!');
     }
 
-    /**
-     * @depends testSet
-     */
-    public function testFlush()
+    #[Depends('testSet')]
+    public function testFlush(): void
     {
         $cache = $this->createCache();
 
@@ -95,22 +95,20 @@ class CacheTest extends TestCase
 
         $this->assertTrue($cache->flush(), 'Unable to flush cache!');
 
-        $collection = $cache->db->getCollection($cache->cacheCollection);
+        $collection = $this->getConnection()->getCollection($cache->cacheCollection);
         $rows = $this->findAll($collection);
         $this->assertCount(0, $rows, 'Unable to flush records!');
     }
 
-    /**
-     * @depends testSet
-     */
-    public function testGc()
+    #[Depends('testSet')]
+    public function testGc(): void
     {
         $cache = $this->createCache();
 
         $cache->set('key1', 'value1');
         $cache->set('key2', 'value2');
 
-        $collection = $cache->db->getCollection($cache->cacheCollection);
+        $collection = $this->getConnection()->getCollection($cache->cacheCollection);
 
         list($row) = $this->findAll($collection);
         $collection->update(['_id' => $row['_id']], ['expire' => time() - 10]);
@@ -121,10 +119,8 @@ class CacheTest extends TestCase
         $this->assertCount(1, $rows, 'Unable to collect garbage!');
     }
 
-    /**
-     * @depends testSet
-     */
-    public function testGetExpired()
+    #[Depends('testSet')]
+    public function testGetExpired(): void
     {
         $cache = $this->createCache();
 
@@ -132,7 +128,7 @@ class CacheTest extends TestCase
         $value = 'test_value';
         $cache->set($key, $value);
 
-        $collection = $cache->db->getCollection($cache->cacheCollection);
+        $collection = $this->getConnection()->getCollection($cache->cacheCollection);
         list($row) = $this->findAll($collection);
         $collection->update(['_id' => $row['_id']], ['expire' => time() - 10]);
 

@@ -19,7 +19,7 @@
     ],
     "require": {
         "php": ">=8.3",
-        "ext-mongodb": ">=1.20.1",
+        "ext-mongodb": ">=2.6.0",
         "yiisoft/yii2": "~2.0.56"
     },
     "require-dev": {
@@ -45,7 +45,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "2.1.x-dev"
+            "dev-master": "3.1.x-dev"
         }
     },
     "config": {

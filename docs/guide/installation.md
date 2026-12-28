@@ -3,7 +3,7 @@ Installation
 
 ## Requirements
 
-This extension requires [MongoDB PHP Extension](https://www.php.net/manual/en/set.mongodb.php) version 1.0.0 or higher.
+This extension requires [MongoDB PHP Extension](https://www.php.net/manual/en/set.mongodb.php) version 2.6.0 or higher and MongoDB server 4.4 or higher.
 
 ## Getting Composer package
 

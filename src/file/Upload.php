@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\file;
 
 use MongoDB\BSON\Binary;
@@ -48,7 +50,7 @@ class Upload extends BaseObject
      */
     public $filename;
     /**
-     * @var array additional file document contents.
+     * @var array<array-key, mixed> additional file document contents.
      * Common GridFS columns:
      *
      * - metadata: array, additional data associated with the file.
@@ -70,15 +72,15 @@ class Upload extends BaseObject
     public $chunkCount = 0;
 
     /**
-     * @var ObjectID file document ID.
+     * @var mixed file document ID. GridFS permits custom BSON identifiers.
      */
     private $_documentId;
     /**
-     * @var resource has context for collecting md5 hash
+     * @var \HashContext hash context for collecting md5 hash
      */
     private $_hashContext;
     /**
-     * @var string internal data buffer
+     * @var string|null internal data buffer
      */
     private $_buffer;
     /**
@@ -100,6 +102,7 @@ class Upload extends BaseObject
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function init()
     {
@@ -131,7 +134,7 @@ class Upload extends BaseObject
      */
     public function addContent($content)
     {
-        $freeBufferLength = $this->chunkSize - StringHelper::byteLength($this->_buffer);
+        $freeBufferLength = $this->chunkSize - strlen($this->_buffer ?? '');
         $contentLength = StringHelper::byteLength($content);
         if ($contentLength > $freeBufferLength) {
             $this->_buffer .= StringHelper::byteSubstr($content, 0, $freeBufferLength);
@@ -154,8 +157,11 @@ class Upload extends BaseObject
     public function addStream($stream)
     {
         while (!feof($stream)) {
-            $freeBufferLength = $this->chunkSize - StringHelper::byteLength($this->_buffer);
+            $freeBufferLength = $this->chunkSize - strlen($this->_buffer ?? '');
 
+            if ($freeBufferLength < 1) {
+                throw new InvalidParamException('Upload chunk size must exceed the buffered length.');
+            }
             $streamChunk = fread($stream, $freeBufferLength);
             if ($streamChunk === false) {
                 break;
@@ -188,7 +194,7 @@ class Upload extends BaseObject
 
     /**
      * Completes upload.
-     * @return array saved document.
+     * @return array<array-key, mixed> saved document.
      */
     public function complete()
     {
@@ -203,6 +209,7 @@ class Upload extends BaseObject
 
     /**
      * Cancels the upload.
+     * @return void
      */
     public function cancel()
     {
@@ -217,6 +224,7 @@ class Upload extends BaseObject
     /**
      * Flushes [[buffer]] to the chunk if it is full.
      * @param bool $force whether to enforce flushing.
+     * @return void
      */
     private function flushBuffer($force = false)
     {
@@ -224,7 +232,7 @@ class Upload extends BaseObject
             return;
         }
 
-        if ($force || StringHelper::byteLength($this->_buffer) == $this->chunkSize) {
+        if ($force || strlen($this->_buffer ?? '') == $this->chunkSize) {
             $this->insertChunk($this->_buffer);
             $this->_buffer = null;
         }
@@ -233,6 +241,7 @@ class Upload extends BaseObject
     /**
      * Inserts file chunk.
      * @param string $data chunk binary content.
+     * @return void
      */
     private function insertChunk($data)
     {
@@ -251,7 +260,7 @@ class Upload extends BaseObject
 
     /**
      * Inserts [[document]] into file collection.
-     * @return array inserted file document data.
+     * @return array<array-key, mixed> inserted file document data.
      */
     private function insertFile()
     {

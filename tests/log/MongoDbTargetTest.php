@@ -6,14 +6,17 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\log;
 
 use yii\log\Logger;
 use yii\mongodb\log\MongoDbTarget;
 use yiiunit\extensions\mongodb\TestCase;
 
-class MongoDbTargetTest extends TestCase
+final class MongoDbTargetTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection('log');
@@ -23,7 +26,7 @@ class MongoDbTargetTest extends TestCase
     /**
      * @return MongoDbTarget test log target
      */
-    protected function createLogTarget()
+    protected function createLogTarget(): MongoDbTarget
     {
         return new MongoDbTarget([
             'db' => $this->getConnection(),
@@ -32,7 +35,7 @@ class MongoDbTargetTest extends TestCase
 
     // Tests :
 
-    public function testExport()
+    public function testExport(): void
     {
         $target = $this->createLogTarget();
 
@@ -53,7 +56,7 @@ class MongoDbTargetTest extends TestCase
 
         $target->export();
 
-        $rows = $this->findAll($this->mongodb->getCollection($target->logCollection));
+        $rows = $this->findAll($this->getConnection()->getCollection($target->logCollection));
         $this->assertCount(2, $rows);
 
         $this->assertEquals($target->messages[0][0], $rows[0]['message']);

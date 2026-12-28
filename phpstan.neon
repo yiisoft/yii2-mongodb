@@ -10,6 +10,8 @@ parameters:
     - YII_DEBUG
   bootstrapFiles:
     - tests/bootstrap.php
+  stubFiles:
+    - support/yii.stub
   scanFiles:
     - support/ide-helper.php
   excludePaths:

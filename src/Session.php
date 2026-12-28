@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use Yii;
@@ -42,22 +44,24 @@ use yii\web\MultiFieldSession;
  */
 class Session extends MultiFieldSession
 {
+    use \yii\mongodb\ConnectionTrait;
+
     /**
-     * @var Connection|array|string the MongoDB connection object or the application component ID of the MongoDB connection.
+     * @var Connection|array<array-key, mixed>|string the MongoDB connection object or the application component ID of the MongoDB connection.
      * After the Session object is created, if you want to change this property, you should only assign it
      * with a MongoDB connection object.
      * Starting from version 2.0.2, this can also be a configuration array for creating the object.
      */
     public $db = 'mongodb';
     /**
-     * @var string|array the name of the MongoDB collection that stores the session data.
+     * @var string|array<array-key, mixed> the name of the MongoDB collection that stores the session data.
      * Please refer to [[Connection::getCollection()]] on how to specify this parameter.
      * This collection is better to be pre-created with fields 'id' and 'expire' indexed.
      */
     public $sessionCollection = 'session';
 
     /**
-     * @var array Session fields to be written into session table columns
+     * @var array<array-key, mixed> Session fields to be written into session table columns
      * @since 2.1.8
      */
     protected $fields = [];
@@ -67,11 +71,12 @@ class Session extends MultiFieldSession
      * Initializes the Session component.
      * This method will initialize the [[db]] property to make sure it refers to a valid MongoDB connection.
      * @throws InvalidConfigException if [[db]] is invalid.
+     * @return void
      */
     public function init()
     {
         parent::init();
-        $this->db = Instance::ensure($this->db, Connection::className());
+        $this->db = Instance::ensure($this->db, Connection::class);
     }
 
     /**
@@ -106,7 +111,7 @@ class Session extends MultiFieldSession
      */
     public function sessionIdExists($id)
     {
-        return $this->db->getCollection($this->sessionCollection)->documentExists([
+        return $this->mongoConnection()->getCollection($this->sessionCollection)->documentExists([
             'id' => $id,
             'expire' => ['$gt' => time()],
         ]);
@@ -116,6 +121,7 @@ class Session extends MultiFieldSession
      * Updates the current session ID with a newly generated one.
      * Please refer to <https://php.net/session_regenerate_id> for more details.
      * @param bool $deleteOldSession Whether to delete the old associated session file or not.
+     * @return void
      */
     public function regenerateID($deleteOldSession = false)
     {
@@ -128,8 +134,11 @@ class Session extends MultiFieldSession
 
         parent::regenerateID(false);
         $newID = session_id();
+        if ($newID === false) {
+            throw new \RuntimeException('Unable to read the regenerated session ID.');
+        }
 
-        $collection = $this->db->getCollection($this->sessionCollection);
+        $collection = $this->mongoConnection()->getCollection($this->sessionCollection);
         $row = $collection->findOne(['id' => $oldID]);
         if ($row !== null) {
             if ($deleteOldSession) {
@@ -153,7 +162,7 @@ class Session extends MultiFieldSession
      */
     public function readSession($id)
     {
-        $collection = $this->db->getCollection($this->sessionCollection);
+        $collection = $this->mongoConnection()->getCollection($this->sessionCollection);
         $condition = [
             'id' => $id,
             'expire' => ['$gt' => time()],
@@ -208,7 +217,7 @@ class Session extends MultiFieldSession
                 'expire' => time() + $this->getTimeout(),
             ]);
 
-            $this->db->getCollection($this->sessionCollection)->update(
+            $this->mongoConnection()->getCollection($this->sessionCollection)->update(
                 ['id' => $id],
                 $this->fields,
                 ['upsert' => true]
@@ -231,7 +240,7 @@ class Session extends MultiFieldSession
      */
     public function destroySession($id)
     {
-        $this->db->getCollection($this->sessionCollection)->remove(
+        $this->mongoConnection()->getCollection($this->sessionCollection)->remove(
             ['id' => $id],
             ['justOne' => true]
         );
@@ -247,7 +256,7 @@ class Session extends MultiFieldSession
      */
     public function gcSession($maxLifetime)
     {
-        $this->db->getCollection($this->sessionCollection)
+        $this->mongoConnection()->getCollection($this->sessionCollection)
             ->remove(['expire' => ['$lt' => time()]]);
 
         return true;

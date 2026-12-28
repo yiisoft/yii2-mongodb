@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use MongoDB\BSON\ObjectID;
@@ -56,7 +58,7 @@ class Collection extends BaseObject
 
     /**
      * Drops this collection.
-     * @param array $execOptions {@see Command::dropCollection()}
+     * @param array<array-key, mixed> $execOptions {@see Command::dropCollection()}
      * @throws Exception on failure.
      * @return bool whether the operation successful.
      */
@@ -67,9 +69,9 @@ class Collection extends BaseObject
 
     /**
      * Returns the list of defined indexes.
-     * @return array list of indexes info.
-     * @param array $options list of options in format: optionName => optionValue.
-     * @param array $execOptions {@see Command::listIndexes()}
+     * @return array<array-key, mixed> list of indexes info.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $execOptions {@see Command::listIndexes()}
      * @since 2.1
      */
     public function listIndexes($options = [], $execOptions = [])
@@ -97,8 +99,8 @@ class Collection extends BaseObject
      * ]);
      * ```
      *
-     * @param array $indexes indexes specification, each index should be specified as an array.
-     * @param array[] $indexes indexes specification. Each specification should be an array in format: optionName => value
+     * @param array<array-key, mixed> $indexes indexes specification, each index should be specified as an array.
+     * @param array<array-key, mixed>[] $indexes indexes specification. Each specification should be an array in format: optionName => value
      * The main options are:
      *
      * - keys: array, column names with sort order, to be indexed. This option is mandatory.
@@ -109,7 +111,7 @@ class Collection extends BaseObject
      *
      * See [[https://docs.mongodb.com/manual/reference/method/db.collection.createIndex/#options-for-all-index-types]]
      * for the full list of options.
-     * @param array $execOptions {@see Command::createIndexes()}
+     * @param array<array-key, mixed> $execOptions {@see Command::createIndexes()}
      * @return bool whether operation was successful.
      * @since 2.1
      */
@@ -122,7 +124,7 @@ class Collection extends BaseObject
      * Drops collection indexes by name.
      * @param string $indexes wildcard for name of the indexes to be dropped.
      * You can use `*` to drop all indexes.
-     * @param array $execOptions {@see Command::dropIndexes()}
+     * @param array<array-key, mixed> $execOptions {@see Command::dropIndexes()}
      * @return int count of dropped indexes.
      */
     public function dropIndexes($indexes, $execOptions = [])
@@ -133,7 +135,7 @@ class Collection extends BaseObject
 
     /**
      * Creates an index on the collection and the specified fields.
-     * @param array|string $columns column name or list of column names.
+     * @param array<array-key, mixed>|string $columns column name or list of column names.
      * If array is given, each element in the array has as key the field name, and as
      * value either 1 for ascending sort, or -1 for descending sort.
      * You can specify field using native numeric key with the field name as a value,
@@ -147,8 +149,8 @@ class Collection extends BaseObject
      * ]
      * ```
      *
-     * @param array $options list of options in format: optionName => optionValue.
-     * @param array $execOptions {@see Command::createIndexes()}
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $execOptions {@see Command::createIndexes()}
      * @throws Exception on failure.
      * @return bool whether the operation successful.
      */
@@ -160,7 +162,7 @@ class Collection extends BaseObject
 
     /**
      * Drop indexes for specified column(s).
-     * @param string|array $columns column name or list of column names.
+     * @param string|array<array-key, mixed> $columns column name or list of column names.
      * If array is given, each element in the array has as key the field name, and as
      * value either 1 for ascending sort, or -1 for descending sort.
      * Use value 'text' to specify text index.
@@ -176,7 +178,7 @@ class Collection extends BaseObject
      * ]
      * ```
      *
-     * @param array $execOptions {@see Command::dropIndexes()}
+     * @param array<array-key, mixed> $execOptions {@see Command::dropIndexes()}
      * @throws Exception on failure.
      * @return bool whether the operation successful.
      */
@@ -206,7 +208,7 @@ class Collection extends BaseObject
 
     /**
      * Drops all indexes for this collection.
-     * @param array $execOptions {@see Command::dropIndexes()}
+     * @param array<array-key, mixed> $execOptions {@see Command::dropIndexes()}
      * @throws Exception on failure.
      * @return int count of dropped indexes.
      */
@@ -219,11 +221,11 @@ class Collection extends BaseObject
     /**
      * Returns a cursor for the search results.
      * In order to perform "find" queries use [[Query]] class.
-     * @param array $condition query condition
-     * @param array $fields fields to be selected
-     * @param array $options query options (available since 2.1).
-     * @param array $execOptions {@see Command::find()}
-     * @return \MongoDB\Driver\Cursor cursor for the search results
+     * @param array<array-key, mixed> $condition query condition
+     * @param array<array-key, mixed> $fields fields to be selected
+     * @param array<array-key, mixed> $options query options (available since 2.1).
+     * @param array<array-key, mixed> $execOptions {@see Command::find()}
+     * @return \MongoDB\Driver\CursorInterface cursor for the search results
      * @see Query
      */
     public function find($condition = [], $fields = [], $options = [], $execOptions = [])
@@ -236,11 +238,11 @@ class Collection extends BaseObject
 
     /**
      * Returns a single document.
-     * @param array $condition query condition
-     * @param array $fields fields to be selected
-     * @param array $options query options (available since 2.1).
-     * @param array $execOptions {@see find()}
-     * @return array|null the single document. Null is returned if the query results in nothing.
+     * @param array<array-key, mixed> $condition query condition
+     * @param array<array-key, mixed> $fields fields to be selected
+     * @param array<array-key, mixed> $options query options (available since 2.1).
+     * @param array<array-key, mixed> $execOptions {@see find()}
+     * @return array<array-key, mixed>|null the single document. Null is returned if the query results in nothing.
      */
     public function findOne($condition = [], $fields = [], $options = [], $execOptions = [])
     {
@@ -252,7 +254,7 @@ class Collection extends BaseObject
 
     /**
      * Returns if a document exists.
-     * @param array $condition Query condition.
+     * @param array<array-key, mixed> $condition Query condition.
      * @return bool
      * @since 2.0.39
      */
@@ -263,11 +265,11 @@ class Collection extends BaseObject
 
     /**
      * Updates a document and returns it.
-     * @param array $condition query condition
-     * @param array $update update criteria
-     * @param array $options list of options in format: optionName => optionValue.
-     * @param array $execOptions {@see Command::findAndModify()}
-     * @return array|null the original document, or the modified document when $options['new'] is set.
+     * @param array<array-key, mixed> $condition query condition
+     * @param array<array-key, mixed> $update update criteria
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $execOptions {@see Command::findAndModify()}
+     * @return array<array-key, mixed>|null the original document, or the modified document when $options['new'] is set.
      * @throws Exception on failure.
      */
     public function findAndModify($condition, $update, $options = [], $execOptions = [])
@@ -277,10 +279,10 @@ class Collection extends BaseObject
 
     /**
      * Inserts new data into collection.
-     * @param array|object $data data to be inserted.
-     * @param array $options list of options in format: optionName => optionValue.
-     * @return \MongoDB\BSON\ObjectID new record ID instance.
-     * @param array $execOptions {@see Command::insert()}
+     * @param array<string, mixed> $data data to be inserted.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @return \MongoDB\BSON\ObjectID|false new record ID instance.
+     * @param array<array-key, mixed> $execOptions {@see Command::insert()}
      * @throws Exception on failure.
      */
     public function insert($data, $options = [], $execOptions = [])
@@ -290,15 +292,18 @@ class Collection extends BaseObject
 
     /**
      * Inserts several new rows into collection.
-     * @param array $rows array of arrays or objects to be inserted.
-     * @param array $options list of options in format: optionName => optionValue.
-     * @param array $execOptions {@see Command::batchInsert()}
-     * @return array inserted data, each row will have "_id" key assigned to it.
+     * @param array<array-key, mixed> $rows array of arrays or objects to be inserted.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $execOptions {@see Command::batchInsert()}
+     * @return array<array-key, mixed> inserted data, each row will have "_id" key assigned to it.
      * @throws Exception on failure.
      */
     public function batchInsert($rows, $options = [], $execOptions = [])
     {
         $insertedIds = $this->database->createCommand()->batchInsert($this->name, $rows, $options, $execOptions);
+        if ($insertedIds === false) {
+            throw new Exception('Batch insert failed.');
+        }
         foreach ($rows as $key => $row) {
             $rows[$key]['_id'] = $insertedIds[$key];
         }
@@ -309,11 +314,11 @@ class Collection extends BaseObject
      * Updates the rows, which matches given criteria by given data.
      * Note: for "multi" mode Mongo requires explicit strategy "$set" or "$inc"
      * to be specified for the "newData". If no strategy is passed "$set" will be used.
-     * @param array $condition description of the objects to update.
-     * @param array $newData the object with which to update the matching records.
-     * @param array $options list of options in format: optionName => optionValue.
-     * @param array $execOptions {@see Command::update()}
-     * @return int|bool number of updated documents or whether operation was successful.
+     * @param array<array-key, mixed> $condition description of the objects to update.
+     * @param array<array-key, mixed> $newData the object with which to update the matching records.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $execOptions {@see Command::update()}
+     * @return int number of affected documents.
      * @throws Exception on failure.
      */
     public function update($condition, $newData, $options = [], $execOptions = [])
@@ -324,10 +329,10 @@ class Collection extends BaseObject
 
     /**
      * Update the existing database data, otherwise insert this data
-     * @param array|object $data data to be updated/inserted.
-     * @param array $options list of options in format: optionName => optionValue.
-     * @return \MongoDB\BSON\ObjectID updated/new record id instance.
-     * @param array $execOptions {@see Command::insert()}
+     * @param array<string, mixed> $data data to be updated/inserted.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @return \MongoDB\BSON\ObjectID|false updated/new record id instance.
+     * @param array<array-key, mixed> $execOptions {@see Command::insert()}
      * @throws Exception on failure.
      */
     public function save($data, $options = [], $execOptions = [])
@@ -339,15 +344,15 @@ class Collection extends BaseObject
         unset($data['_id']);
         $this->update(['_id' => $id], ['$set' => $data], ['upsert' => true], $execOptions);
 
-        return is_object($id) ? $id : new ObjectID($id);
+        return $id instanceof ObjectID ? $id : new ObjectID($id);
     }
 
     /**
      * Removes data from the collection.
-     * @param array $condition description of records to remove.
-     * @param array $options list of options in format: optionName => optionValue.
-     * @param array $execOptions {@see Command::delete()}
-     * @return int|bool number of updated documents or whether operation was successful.
+     * @param array<array-key, mixed> $condition description of records to remove.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $execOptions {@see Command::delete()}
+     * @return int number of affected documents.
      * @throws Exception on failure.
      */
     public function remove($condition = [], $options = [], $execOptions = [])
@@ -359,9 +364,9 @@ class Collection extends BaseObject
 
     /**
      * Counts records in this collection.
-     * @param array $condition query condition
-     * @param array $options list of options in format: optionName => optionValue.
-     * @param array $execOptions {@see Command::count()}
+     * @param array<array-key, mixed> $condition query condition
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $execOptions {@see Command::count()}
      * @return int records count.
      * @since 2.1
      */
@@ -373,10 +378,10 @@ class Collection extends BaseObject
     /**
      * Returns a list of distinct values for the given column across a collection.
      * @param string $column column to use.
-     * @param array $condition query parameters.
-     * @param array $options list of options in format: optionName => optionValue.
-     * @param array $execOptions {@see Command::distinct()}
-     * @return array|bool array of distinct values, or "false" on failure.
+     * @param array<array-key, mixed> $condition query parameters.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $execOptions {@see Command::distinct()}
+     * @return array<array-key, mixed>|false array of distinct values, or "false" on failure.
      * @throws Exception on failure.
      */
     public function distinct($column, $condition = [], $options = [], $execOptions = [])
@@ -388,10 +393,10 @@ class Collection extends BaseObject
      * Performs aggregation using Mongo Aggregation Framework.
      * In case 'cursor' option is specified [[\MongoDB\Driver\Cursor]] instance is returned,
      * otherwise - an array of aggregation results.
-     * @param array $pipelines list of pipeline operators.
-     * @param array $options optional parameters.
-     * @param array $execOptions {@see Command::aggregate()}
-     * @return array|\MongoDB\Driver\Cursor the result of the aggregation.
+     * @param array<array-key, mixed> $pipelines list of pipeline operators.
+     * @param array<array-key, mixed> $options optional parameters.
+     * @param array<array-key, mixed> $execOptions {@see Command::aggregate()}
+     * @return array<array-key, mixed>|\MongoDB\Driver\CursorInterface the result of the aggregation.
      * @throws Exception on failure.
      */
     public function aggregate($pipelines, $options = [], $execOptions = [])
@@ -404,15 +409,15 @@ class Collection extends BaseObject
      * @param mixed $keys fields to group by. If an array or non-code object is passed,
      * it will be the key used to group results. If instance of [[\MongoDB\BSON\Javascript]] passed,
      * it will be treated as a function that returns the key to group by.
-     * @param array $initial Initial value of the aggregation counter object.
+     * @param array<array-key, mixed> $initial Initial value of the aggregation counter object.
      * @param \MongoDB\BSON\Javascript|string $reduce function that takes two arguments (the current
      * document and the aggregation to this point) and does the aggregation.
      * Argument will be automatically cast to [[\MongoDB\BSON\Javascript]].
-     * @param array $options optional parameters to the group command. Valid options include:
+     * @param array<array-key, mixed> $options optional parameters to the group command. Valid options include:
      *  - condition - criteria for including a document in the aggregation.
      *  - finalize - function called once per unique key that takes the final output of the reduce function.
-     * @param array $execOptions {@see Command::group()}
-     * @return array the result of the aggregation.
+     * @param array<array-key, mixed> $execOptions {@see Command::group()}
+     * @return array<array-key, mixed> the result of the aggregation.
      * @throws Exception on failure.
      */
     public function group($keys, $initial, $reduce, $options = [], $execOptions = [])
@@ -443,11 +448,11 @@ class Collection extends BaseObject
      * @param \MongoDB\BSON\Javascript|string $reduce function that takes two arguments (the map key
      * and the map values) and does the aggregation.
      * Argument will be automatically cast to [[\MongoDB\BSON\Javascript]].
-     * @param string|array $out output collection name. It could be a string for simple output
+     * @param string|array<array-key, mixed> $out output collection name. It could be a string for simple output
      * ('outputCollection'), or an array for parametrized output (['merge' => 'outputCollection']).
-     * You can pass ['inline' => true] to fetch the result at once without temporary collection usage.
-     * @param array $condition criteria for including a document in the aggregation.
-     * @param array $options additional optional parameters to the mapReduce command. Valid options include:
+     * You can pass ['inline' => 1] to fetch the result at once without temporary collection usage.
+     * @param array<array-key, mixed> $condition criteria for including a document in the aggregation.
+     * @param array<array-key, mixed> $options additional optional parameters to the mapReduce command. Valid options include:
      *
      * - sort: array, key to sort the input documents. The sort key must be in an existing index for this collection.
      * - limit: int, the maximum number of documents to return in the collection.
@@ -456,8 +461,8 @@ class Collection extends BaseObject
      * - jsMode: bool, specifies whether to convert intermediate data into BSON format between the execution of the map and reduce functions.
      * - verbose: bool, specifies whether to include the timing information in the result information.
      *
-     * @param array $execOptions {@see Command::mapReduce()}
-     * @return string|array the map reduce output collection name or output results.
+     * @param array<array-key, mixed> $execOptions {@see Command::mapReduce()}
+     * @return string|array<array-key, mixed> the map reduce output collection name or output results.
      * @throws Exception on failure.
      */
     public function mapReduce($map, $reduce, $out, $condition = [], $options = [], $execOptions = [])

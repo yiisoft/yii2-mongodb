@@ -9,17 +9,31 @@ services:
     volumes:
       - .:/app # Mount source-code for development
     environment:
+      MONGODB_DSN: ${MONGODB_DSN:-mongodb://mongodb:27017/yii2test}
       XDEBUG_MODE: ${XDEBUG_MODE:-coverage} # Setup "debug" to enable debugging
       XDEBUG_CONFIG: "client_host=host.docker.internal"
       XDEBUG_TRIGGER: ${XDEBUG_TRIGGER:-yes}
     command: >
       bash -c "
       pecl channel-update pecl.php.net;
-      pecl uninstall -r mongodb;
-      pecl install mongodb-1.20.1;
+      if ! php -r 'exit(phpversion(\"mongodb\") === \"2.6.0\" ? 0 : 1);'; then
+        PHP_INI_SCAN_DIR= pecl install -f mongodb-2.6.0 || exit 1;
+      fi;
       docker-php-ext-enable xdebug mongodb;
       apache2-foreground"
+    depends_on:
+      mongodb:
+        condition: service_healthy
 
+  mongodb:
+    image: mongo:4.4
+    networks:
+      - yii2-mongodb
+    healthcheck:
+      test: [ "CMD", "mongo", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)" ]
+      interval: 2s
+      timeout: 5s
+      retries: 15
 networks:
   yii2-mongodb:
     driver: bridge

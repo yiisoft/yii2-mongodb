@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use MongoDB\Driver\Manager;
@@ -70,14 +72,12 @@ use Yii;
  * @property-read file\Collection $fileCollection Mongo GridFS collection instance.
  * @property-read bool $isActive Whether the Mongo connection is established.
  * @property-read LogBuilder $logBuilder The log builder for this connection.
- * @property-write array|string|LogBuilder $logBuilder The log builder for this connection.
+ * @property-write LogBuilder|class-string<LogBuilder>|array{class: class-string<LogBuilder>, ...} $logBuilder The log builder for this connection.
  * @property-read QueryBuilder $queryBuilder The query builder for the this MongoDB connection.
- * @property-write QueryBuilder|array|string|null $queryBuilder The query builder for this MongoDB connection.
- * @property-write ClientSession|null $session New instance of ClientSession to replace
- * return $this.
- * @property-read ClientSession|null $session New instance of ClientSession to replace return $this.
- * @property-read mixed $inSession
- * @property-read mixed $inTransaction
+ * @property-write QueryBuilder|class-string<QueryBuilder>|array{class: class-string<QueryBuilder>, ...}|null $queryBuilder The query builder for this MongoDB connection.
+ * @property ClientSession|null $session Current client session.
+ * @property-read bool $inSession
+ * @property-read bool $inTransaction
  *
  * @author Paul Klimov <klimov.paul@gmail.com>
  * @since 2.0
@@ -121,7 +121,7 @@ class Connection extends Component
      */
     public $dsn;
     /**
-     * @var array connection options.
+     * @var array<array-key, mixed> connection options.
      * For example:
      *
      * ```php
@@ -135,19 +135,19 @@ class Connection extends Component
      */
     public $options = [];
     /**
-     * @var array options for the MongoDB driver.
+     * @var array<array-key, mixed> options for the MongoDB driver.
      * Any driver-specific options not included in MongoDB connection string specification.
      *
      * @see https://php.net/manual/en/mongodb-driver-manager.construct.php
      */
     public $driverOptions = [];
     /**
-     * @var Manager MongoDB driver manager.
+     * @var Manager|null MongoDB driver manager.
      * @since 2.1
      */
     public $manager;
     /**
-     * @var array type map to use for BSON unserialization.
+     * @var array<array-key, mixed> type map to use for BSON unserialization.
      * Note: default type map will be automatically merged into this field, possibly overriding user-defined values.
      * @see https://php.net/manual/en/mongodb-driver-cursor.settypemap.php
      * @since 2.1
@@ -180,7 +180,7 @@ class Connection extends Component
      */
     public $fileStreamWrapperClass = 'yii\mongodb\file\StreamWrapper';
     /**
-     * @var array default options for `executeCommand` , executeBulkWrite and executeQuery method of MongoDB\Driver\Manager in `Command` class.
+     * @var array<array-key, mixed> default options for `executeCommand` , executeBulkWrite and executeQuery method of MongoDB\Driver\Manager in `Command` class.
      */
     public $globalExecOptions = [
         /**
@@ -205,12 +205,12 @@ class Connection extends Component
      */
     private $_databases = [];
     /**
-     * @var QueryBuilder|array|string the query builder for this connection
+     * @var QueryBuilder|class-string<QueryBuilder>|array{class: class-string<QueryBuilder>, ...} the query builder for this connection
      * @since 2.1
      */
     private $_queryBuilder = 'yii\mongodb\QueryBuilder';
     /**
-     * @var LogBuilder|array|string log entries builder used for this connecton.
+     * @var LogBuilder|class-string<LogBuilder>|array{class: class-string<LogBuilder>, ...} log entries builder used for this connecton.
      * @since 2.1
      */
     private $_logBuilder = 'yii\mongodb\LogBuilder';
@@ -224,6 +224,7 @@ class Connection extends Component
     /**
      * Sets default database name.
      * @param string $name default database name.
+     * @return void
      */
     public function setDefaultDatabaseName($name)
     {
@@ -264,12 +265,13 @@ class Connection extends Component
 
     /**
      * Sets the query builder for the this MongoDB connection.
-     * @param QueryBuilder|array|string|null $queryBuilder the query builder for this MongoDB connection.
+     * @param QueryBuilder|class-string<QueryBuilder>|array{class: class-string<QueryBuilder>, ...}|null $queryBuilder the query builder for this MongoDB connection.
      * @since 2.1
+     * @return void
      */
     public function setQueryBuilder($queryBuilder)
     {
-        $this->_queryBuilder = $queryBuilder;
+        $this->_queryBuilder = $queryBuilder ?? QueryBuilder::class;
     }
 
     /**
@@ -287,8 +289,9 @@ class Connection extends Component
 
     /**
      * Sets log builder used for this connection.
-     * @param array|string|LogBuilder $logBuilder the log builder for this connection.
+     * @param LogBuilder|class-string<LogBuilder>|array{class: class-string<LogBuilder>, ...} $logBuilder the log builder for this connection.
      * @since 2.1
+     * @return void
      */
     public function setLogBuilder($logBuilder)
     {
@@ -329,7 +332,7 @@ class Connection extends Component
 
     /**
      * Returns the MongoDB collection with the given name.
-     * @param string|array $name collection name. If string considered as the name of the collection
+     * @param string|array<array-key, mixed> $name collection name. If string considered as the name of the collection
      * inside the default database. If array - first element considered as the name of the database,
      * second - as name of collection inside that database
      * @param bool $refresh whether to reload the collection instance even if it is found in the cache.
@@ -346,7 +349,7 @@ class Connection extends Component
 
     /**
      * Returns the MongoDB GridFS collection.
-     * @param string|array $prefix collection prefix. If string considered as the prefix of the GridFS
+     * @param string|array<array-key, mixed> $prefix collection prefix. If string considered as the prefix of the GridFS
      * collection inside the default database. If array - first element considered as the name of the database,
      * second - as prefix of the GridFS collection inside that database, if no second element present
      * default "fs" prefix will be used.
@@ -379,6 +382,8 @@ class Connection extends Component
      * Establishes a Mongo connection.
      * It does nothing if a MongoDB connection has already been established.
      * @throws Exception if connection fails
+     * @return void
+     * @phpstan-assert Manager $this->manager
      */
     public function open()
     {
@@ -415,6 +420,7 @@ class Connection extends Component
     /**
      * Closes the currently active DB connection.
      * It does nothing if the connection is already closed.
+     * @return void
      */
     public function close()
     {
@@ -432,6 +438,7 @@ class Connection extends Component
      * Initializes the DB connection.
      * This method is invoked right after the DB connection is established.
      * The default implementation triggers an [[EVENT_AFTER_OPEN]] event.
+     * @return void
      */
     protected function initConnection()
     {
@@ -440,7 +447,7 @@ class Connection extends Component
 
     /**
      * Creates MongoDB command.
-     * @param array $document command document contents.
+     * @param array<array-key, mixed> $document command document contents.
      * @param string|null $databaseName database name, if not set [[defaultDatabaseName]] will be used.
      * @return Command command instance.
      * @since 2.1
@@ -463,7 +470,7 @@ class Connection extends Component
     public function registerFileStreamWrapper($force = false)
     {
         if ($force || !$this->_fileStreamWrapperRegistered) {
-            /* @var $class \yii\mongodb\file\StreamWrapper */
+            /** @var \yii\mongodb\file\StreamWrapper $class */
             $class = $this->fileStreamWrapperClass;
             $class::register($this->fileStreamProtocol, $force);
 
@@ -475,7 +482,7 @@ class Connection extends Component
 
     /**
      * Recursive replacement on $this->globalExecOptions with new options. {@see $this->globalExecOptions}
-     * @param array $newExecOptions {@see $this->globalExecOptions}
+     * @param array<array-key, mixed> $newExecOptions {@see $this->globalExecOptions}
      * @return $this
      */
     public function execOptions($newExecOptions)
@@ -490,15 +497,13 @@ class Connection extends Component
 
     /**
      * Ends the previous session and starts the new session.
-     * @param array $sessionOptions see doc of ClientSession::start()
-     * return ClientSession
+     * @param array<array-key, mixed> $sessionOptions see doc of ClientSession::start()
+     * @return ClientSession
      */
     public function startSession($sessionOptions = [])
     {
 
-        if ($this->getInSession()) {
-            $this->getSession()->end();
-        }
+        $this->getSession()?->end();
 
         $newSession = $this->newSession($sessionOptions);
         $this->setSession($newSession);
@@ -507,21 +512,18 @@ class Connection extends Component
 
     /**
      * Starts a new session if the session has not started, otherwise returns previous session.
-     * @param array $sessionOptions see doc of ClientSession::start()
-     * return ClientSession
+     * @param array<array-key, mixed> $sessionOptions see doc of ClientSession::start()
+     * @return ClientSession
      */
     public function startSessionOnce($sessionOptions = [])
     {
-        if ($this->getInSession()) {
-            return $this->getSession();
-        }
-        return $this->startSession($sessionOptions);
+        return $this->getSession() ?? $this->startSession($sessionOptions);
     }
 
     /**
      * Only starts the new session for current connection but this session does not set for current connection.
-     * @param array $sessionOptions see doc of ClientSession::start()
-     * return ClientSession
+     * @param array<array-key, mixed> $sessionOptions see doc of ClientSession::start()
+     * @return ClientSession
      */
     public function newSession($sessionOptions = [])
     {
@@ -530,39 +532,42 @@ class Connection extends Component
 
     /**
      * Checks whether the current connection is in session.
-     * return bool
+     * @return bool
      */
     public function getInSession()
     {
-        return array_key_exists('session', $this->globalExecOptions['share']);
+        return isset($this->globalExecOptions['share']['session']);
     }
 
     /**
      * Checks that the current connection is in session and transaction
-     * return bool
+     * @return bool
      */
     public function getInTransaction()
     {
-        return $this->getInSession() && $this->getSession()->getInTransaction();
+        return $this->getSession()?->getInTransaction() ?? false;
     }
 
     /**
      * Throws custom error if transaction is not ready in connection
      * @param string $operation a custom message to be shown
+     * @phpstan-assert ClientSession $this->getSession()
+     * @return void
      */
     public function transactionReady($operation)
     {
-        if (!$this->getInSession()) {
+        $session = $this->getSession();
+        if ($session === null) {
             throw new Exception('You can\'t ' . $operation . ' because current connection is\'t in a session.');
         }
-        if (!$this->getSession()->getInTransaction()) {
+        if (!$session->getInTransaction()) {
             throw new Exception('You can\'t ' . $operation . ' because transaction not started in current session.');
         }
     }
 
     /**
      * Returns current session
-     * return ClientSession|null
+     * @return ClientSession|null
      */
     public function getSession()
     {
@@ -574,9 +579,9 @@ class Connection extends Component
      * - starts new session if has not started
      * - starts the transaction in new session
      * - sets new session to current connection
-     * @param array $transactionOptions see doc of Transaction::start()
-     * @param array $sessionOptions see doc of ClientSession::start()
-     * return ClientSession
+     * @param array<array-key, mixed> $transactionOptions see doc of Transaction::start()
+     * @param array<array-key, mixed> $sessionOptions see doc of ClientSession::start()
+     * @return ClientSession
      */
     public function startTransaction($transactionOptions = [], $sessionOptions = [])
     {
@@ -587,20 +592,22 @@ class Connection extends Component
 
     /**
      * Starts a transaction in current session if the previous transaction was not started in current session.
-     * @param array $transactionOptions see doc of Transaction::start()
-     * @param array $sessionOptions see doc of ClientSession::start()
-     * return ClientSession
+     * @param array<array-key, mixed> $transactionOptions see doc of Transaction::start()
+     * @param array<array-key, mixed> $sessionOptions see doc of ClientSession::start()
+     * @return ClientSession
      */
     public function startTransactionOnce($transactionOptions = [], $sessionOptions = [])
     {
-        if ($this->getInTransaction()) {
-            return $this->getSession();
+        $session = $this->getSession();
+        if ($session?->getInTransaction()) {
+            return $session;
         }
         return $this->startTransaction($transactionOptions, $sessionOptions);
     }
 
     /**
      * Commits transaction in current session
+     * @return void
      */
     public function commitTransaction()
     {
@@ -610,6 +617,7 @@ class Connection extends Component
 
     /**
      * Rollbacks transaction in current session
+     * @return void
      */
     public function rollBackTransaction()
     {
@@ -620,7 +628,7 @@ class Connection extends Component
     /**
      * Changes the current session of connection to execute commands (or drop session)
      * @param ClientSession|null $clientSession new instance of ClientSession to replace
-     * return $this
+     * @return $this
      */
     public function setSession($clientSession)
     {
@@ -637,8 +645,9 @@ class Connection extends Component
      * Starts and commits a transaction in easy mode.
      * @param callable $actions your block of code must be runned after transaction started and before commit
      * if the $actions returns false then transaction rolls back.
-     * @param array $transactionOptions see doc of Transaction::start()
-     * @param array $sessionOptions see doc of ClientSession::start()
+     * @param array<array-key, mixed> $transactionOptions see doc of Transaction::start()
+     * @param array<array-key, mixed> $sessionOptions see doc of ClientSession::start()
+     * @return void
      */
     public function transaction(callable $actions, $transactionOptions = [], $sessionOptions = [])
     {
@@ -665,8 +674,9 @@ class Connection extends Component
      * Starts and commits transaction in easy mode if the previous transaction was not executed,
      * otherwise only runs your actions in previous transaction.
      * @param callable $actions your block of code must be runned after transaction started and before commit
-     * @param array $transactionOptions see doc of Transaction::start()
-     * @param array $sessionOptions see doc of ClientSession::start()
+     * @param array<array-key, mixed> $transactionOptions see doc of Transaction::start()
+     * @param array<array-key, mixed> $sessionOptions see doc of ClientSession::start()
+     * @return void
      */
     public function transactionOnce(callable $actions, $transactionOptions = [], $sessionOptions = [])
     {

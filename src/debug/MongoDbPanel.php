@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\debug;
 
 use Yii;
@@ -16,7 +18,7 @@ use yii\log\Logger;
 /**
  * MongoDbPanel panel that collects and displays MongoDB queries performed.
  *
- * @property-read array $profileLogs
+ * @property-read array<array-key, mixed> $profileLogs
  *
  * @author Klimov Paul <klimov@zfort.com>
  * @since 2.0.1
@@ -31,6 +33,7 @@ class MongoDbPanel extends DbPanel
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function init()
     {
@@ -63,12 +66,16 @@ class MongoDbPanel extends DbPanel
     {
         $searchModel = new Db();
 
-        if (!$searchModel->load(Yii::$app->request->getQueryParams())) {
+        $request = Yii::$app->request;
+        if (!$request instanceof \yii\web\Request || !$searchModel->load($request->getQueryParams())) {
             $searchModel->load($this->defaultFilter, '');
         }
 
         $dataProvider = $searchModel->search($this->getModels());
-        $dataProvider->getSort()->defaultOrder = $this->defaultOrder;
+        $sort = $dataProvider->getSort();
+        if ($sort instanceof \yii\data\Sort) {
+            $sort->defaultOrder = $this->defaultOrder;
+        }
 
         return Yii::$app->view->render('@yii/mongodb/debug/views/detail', [
             'panel' => $this,
@@ -79,10 +86,11 @@ class MongoDbPanel extends DbPanel
 
     /**
      * Returns all profile logs of the current request for this panel.
-     * @return array
+     * @return array<array-key, mixed>
      */
     public function getProfileLogs()
     {
+        /** @var \yii\debug\LogTarget $target Initialized by the debug module. */
         $target = $this->module->logTarget;
 
         return $target->filterMessages($target->messages, Logger::LEVEL_PROFILE, [
@@ -106,10 +114,10 @@ class MongoDbPanel extends DbPanel
     protected function getQueryType($timing)
     {
         $timing = ltrim($timing);
-        $timing = mb_substr($timing, 0, mb_strpos($timing, '('), 'utf8');
+        $timing = explode('(', $timing, 2)[0];
         $matches = explode('.', $timing);
 
-        return count($matches) ? array_pop($matches) : '';
+        return array_pop($matches);
     }
 
     /**

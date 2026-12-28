@@ -6,8 +6,12 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Depends;
 use yii\mongodb\Collection;
 use yii\mongodb\Command;
 use yii\mongodb\file\Collection as FileCollection;
@@ -15,9 +19,9 @@ use yii\mongodb\Connection;
 use yii\mongodb\Database;
 use yii\mongodb\QueryBuilder;
 
-class ConnectionTest extends TestCase
+final class ConnectionTest extends TestCase
 {
-    public function testConstruct()
+    public function testConstruct(): void
     {
         $connection = $this->getConnection(false);
         $params = $this->mongoDbConfig;
@@ -29,7 +33,7 @@ class ConnectionTest extends TestCase
         $this->assertEquals($params['driverOptions'], $connection->driverOptions);
     }
 
-    public function testOpenClose()
+    public function testOpenClose(): void
     {
         $connection = $this->getConnection(false, false);
 
@@ -38,7 +42,7 @@ class ConnectionTest extends TestCase
 
         $connection->open();
         $this->assertTrue($connection->isActive);
-        $this->assertTrue(is_object($connection->manager));
+        self::assertNotEmpty($connection->manager->getServers());
 
         $connection->close();
         $this->assertFalse($connection->isActive);
@@ -50,12 +54,12 @@ class ConnectionTest extends TestCase
         $connection->open();
     }
 
-    public function testGetDatabase()
+    public function testGetDatabase(): void
     {
         $connection = $this->getConnection();
 
         $database = $connection->getDatabase($connection->defaultDatabaseName);
-        $this->assertTrue($database instanceof Database);
+        self::assertSame(Database::class, $database::class);
         $this->assertSame($connection, $database->connection);
         $this->assertSame($connection->defaultDatabaseName, $database->name);
 
@@ -68,9 +72,9 @@ class ConnectionTest extends TestCase
 
     /**
      * Data provider for [[testFetchDefaultDatabaseName()]]
-     * @return array test data
+     * @return array<array-key, mixed> test data
      */
-    public function dataProviderFetchDefaultDatabaseName()
+    public static function dataProviderFetchDefaultDatabaseName(): array
     {
         return [
             [
@@ -85,12 +89,11 @@ class ConnectionTest extends TestCase
     }
 
     /**
-     * @dataProvider dataProviderFetchDefaultDatabaseName
-     *
      * @param string $dsn
      * @param string $databaseName
      */
-    public function testGetDefaultDatabaseName($dsn, $databaseName)
+    #[DataProvider('dataProviderFetchDefaultDatabaseName')]
+    public function testGetDefaultDatabaseName(string $dsn, string $databaseName): void
     {
         $connection = new Connection();
         $connection->dsn = $dsn;
@@ -100,26 +103,22 @@ class ConnectionTest extends TestCase
         $this->assertEquals($databaseName, $connection->getDefaultDatabaseName());
     }
 
-    /**
-     * @depends testGetDatabase
-     */
-    public function testGetDefaultDatabase()
+    #[Depends('testGetDatabase')]
+    public function testGetDefaultDatabase(): void
     {
         $connection = new Connection();
         $connection->dsn = $this->mongoDbConfig['dsn'];
         $database = $connection->getDatabase();
-        $this->assertTrue($database instanceof Database, 'Unable to determine default database from dsn!');
+        self::assertSame(Database::class, $database::class, 'Unable to determine default database from dsn!');
     }
 
-    /**
-     * @depends testGetDefaultDatabase
-     */
-    public function testGetCollection()
+    #[Depends('testGetDefaultDatabase')]
+    public function testGetCollection(): void
     {
         $connection = $this->getConnection();
 
         $collection = $connection->getCollection('customer');
-        $this->assertTrue($collection instanceof Collection);
+        self::assertSame(Collection::class, $collection::class);
 
         $collection2 = $connection->getCollection('customer');
         $this->assertTrue($collection === $collection2);
@@ -128,15 +127,13 @@ class ConnectionTest extends TestCase
         $this->assertFalse($collection === $collection2);
     }
 
-    /**
-     * @depends testGetDefaultDatabase
-     */
-    public function testGetFileCollection()
+    #[Depends('testGetDefaultDatabase')]
+    public function testGetFileCollection(): void
     {
         $connection = $this->getConnection();
 
         $collection = $connection->getFileCollection('testfs');
-        $this->assertTrue($collection instanceof FileCollection);
+        self::assertSame(FileCollection::class, $collection::class);
 
         $collection2 = $connection->getFileCollection('testfs');
         $this->assertTrue($collection === $collection2);
@@ -145,19 +142,19 @@ class ConnectionTest extends TestCase
         $this->assertFalse($collection === $collection2);
     }
 
-    public function testGetQueryBuilder()
+    public function testGetQueryBuilder(): void
     {
         $connection = $this->getConnection();
 
-        $this->assertTrue($connection->getQueryBuilder() instanceof QueryBuilder);
+        self::assertSame(QueryBuilder::class, $connection->getQueryBuilder()::class);
     }
 
-    public function testCreateCommand()
+    public function testCreateCommand(): void
     {
         $connection = $this->getConnection();
 
         $command = $connection->createCommand();
-        $this->assertTrue($command instanceof Command);
+        self::assertSame(Command::class, $command::class);
         $this->assertSame($connection, $command->db);
     }
 }

@@ -31,7 +31,7 @@ jobs:
 
     services:
       mongodb:
-        image: mongo:${{ matrix.mongo }}@sha256:4ca81c89ad08f4cfa9906005126112bffe8fb363800466ef5e50f6238f6f6af1
+        image: mongo:${{ matrix.mongo }}@sha256:4be76f674fc4b27859816811b8baa3c51830eb1dbf4ca81a51e26b79edd662ef
         ports:
           - 27017:27017
     strategy:
@@ -39,8 +39,8 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         php: ['8.3', '8.4', '8.5']
-        mongo: ['4.0']
-        mongoext: ['1.20.1']
+        mongo: ['4.4']
+        mongoext: ['2.6.0']
 
     steps:
       - name: Checkout.

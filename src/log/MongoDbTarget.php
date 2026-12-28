@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\log;
 
 use yii\base\InvalidConfigException;
@@ -25,6 +27,8 @@ use yii\mongodb\Connection;
  */
 class MongoDbTarget extends Target
 {
+    use \yii\mongodb\ConnectionTrait;
+
     /**
      * @var Connection|string the MongoDB connection object or the application component ID of the MongoDB connection.
      * After the MongoDbTarget object is created, if you want to change this property, you should only assign it
@@ -32,7 +36,7 @@ class MongoDbTarget extends Target
      */
     public $db = 'mongodb';
     /**
-     * @var string|array the name of the MongoDB collection that stores the session data.
+     * @var string|array<array-key, mixed> the name of the MongoDB collection that stores the session data.
      * Please refer to [[Connection::getCollection()]] on how to specify this parameter.
      * This collection is better to be pre-created with fields 'id' and 'expire' indexed.
      */
@@ -43,15 +47,17 @@ class MongoDbTarget extends Target
      * Initializes the MongoDbTarget component.
      * This method will initialize the [[db]] property to make sure it refers to a valid MongoDB connection.
      * @throws InvalidConfigException if [[db]] is invalid.
+     * @return void
      */
     public function init()
     {
         parent::init();
-        $this->db = Instance::ensure($this->db, Connection::className());
+        $this->db = Instance::ensure($this->db, Connection::class);
     }
 
     /**
      * Stores log messages to MongoDB collection.
+     * @return void
      */
     public function export()
     {
@@ -60,7 +66,7 @@ class MongoDbTarget extends Target
             list($text, $level, $category, $timestamp) = $message;
             if (!is_string($text)) {
                 // exceptions may not be serializable if in the call stack somewhere is a Closure
-                if ($text instanceof \Throwable || $text instanceof \Exception) {
+                if ($text instanceof \Throwable) {
                     $text = (string) $text;
                 } else {
                     $text = VarDumper::export($text);
@@ -75,6 +81,6 @@ class MongoDbTarget extends Target
             ];
         }
 
-        $this->db->getCollection($this->logCollection)->batchInsert($rows);
+        $this->mongoConnection()->getCollection($this->logCollection)->batchInsert($rows);
     }
 }

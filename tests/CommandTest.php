@@ -6,43 +6,45 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
 use MongoDB\Driver\Cursor;
 use yii\helpers\ArrayHelper;
 
-class CommandTest extends TestCase
+final class CommandTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection('customer');
         parent::tearDown();
     }
 
-    public function testCreateCollection()
+    public function testCreateCollection(): void
     {
         $command = $this->getConnection()->createCommand();
         $this->assertTrue($command->createCollection('customer'));
     }
 
-    /**
-     * @depends testCreateCollection
-     */
-    public function testDropCollection()
+    #[Depends('testCreateCollection')]
+    public function testDropCollection(): void
     {
         $command = $this->getConnection()->createCommand();
         $command->createCollection('customer');
         $this->assertTrue($command->dropCollection('customer'));
     }
 
-    public function testCount()
+    public function testCount(): void
     {
         $command = $this->getConnection()->createCommand();
         $this->assertEquals(0, $command->count('customer'));
     }
 
-    public function testCreateIndexes()
+    public function testCreateIndexes(): void
     {
         $command = $this->getConnection()->createCommand();
         $this->assertTrue($command->createIndexes('customer', [
@@ -58,10 +60,8 @@ class CommandTest extends TestCase
         ]));
     }
 
-    /**
-     * @depends testCreateIndexes
-     */
-    public function testListIndexes()
+    #[Depends('testCreateIndexes')]
+    public function testListIndexes(): void
     {
         $command = $this->getConnection()->createCommand();
         $command->createIndexes('customer', [
@@ -76,10 +76,8 @@ class CommandTest extends TestCase
         $this->assertEquals('asc_index', $result[1]['name']);
     }
 
-    /**
-     * @depends testCreateIndexes
-     */
-    public function testDropIndexes()
+    #[Depends('testCreateIndexes')]
+    public function testDropIndexes(): void
     {
         $command = $this->getConnection()->createCommand();
         $command->createIndexes('customer', [
@@ -104,31 +102,28 @@ class CommandTest extends TestCase
         $command->dropIndexes('customer', 'desc_index');
     }
 
-    public function testInsert()
+    public function testInsert(): void
     {
         $command = $this->getConnection()->createCommand();
         $insertedId = $command->insert('customer', ['name' => 'John']);
-        $this->assertTrue($insertedId instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $insertedId);
     }
 
-    /**
-     * @depends testInsert
-     */
-    public function testBatchInsert()
+    #[Depends('testInsert')]
+    public function testBatchInsert(): void
     {
         $command = $this->getConnection()->createCommand();
         $insertedIds = $command->batchInsert('customer', [
             ['name' => 'John'],
             ['name' => 'Sara'],
         ]);
-        $this->assertTrue($insertedIds[0] instanceof ObjectID);
-        $this->assertTrue($insertedIds[1] instanceof ObjectID);
+        self::assertIsArray($insertedIds);
+        self::assertInstanceOf(ObjectID::class, $insertedIds[0]);
+        self::assertInstanceOf(ObjectID::class, $insertedIds[1]);
     }
 
-    /**
-     * @depends testInsert
-     */
-    public function testUpdate()
+    #[Depends('testInsert')]
+    public function testUpdate(): void
     {
         $connection = $this->getConnection();
 
@@ -139,10 +134,8 @@ class CommandTest extends TestCase
         $this->assertEquals(1, $result->getModifiedCount());
     }
 
-    /**
-     * @depends testInsert
-     */
-    public function testDelete()
+    #[Depends('testInsert')]
+    public function testDelete(): void
     {
         $connection = $this->getConnection();
 
@@ -153,10 +146,8 @@ class CommandTest extends TestCase
         $this->assertEquals(1, $result->getDeletedCount());
     }
 
-    /**
-     * @depends testInsert
-     */
-    public function testFind()
+    #[Depends('testInsert')]
+    public function testFind(): void
     {
         $connection = $this->getConnection();
 
@@ -168,10 +159,8 @@ class CommandTest extends TestCase
         $this->assertEquals('John', $rows[0]['name']);
     }
 
-    /**
-     * @depends testBatchInsert
-     */
-    public function testFindAndModify()
+    #[Depends('testBatchInsert')]
+    public function testFindAndModify(): void
     {
         $connection = $this->getConnection();
         $rows = [
@@ -191,6 +180,7 @@ class CommandTest extends TestCase
 
         // increment field
         $result = $connection->createCommand()->findAndModify('customer', ['name' => 'customer 1'], ['$inc' => ['status' => 1]]);
+        self::assertIsArray($result);
         $this->assertEquals('customer 1', $result['name']);
         $this->assertEquals(1, $result['status']);
 
@@ -205,6 +195,7 @@ class CommandTest extends TestCase
             ['$set' => ['status' => 2]],
             ['new' => true]
         );
+        self::assertIsArray($result);
         $this->assertEquals('customer 2', $result['name']);
         $this->assertEquals(2, $result['status']);
 
@@ -219,6 +210,7 @@ class CommandTest extends TestCase
             $data,
             ['new' => true]
         );
+        self::assertIsArray($result);
         $this->assertEquals('customer 3', $result['name']);
         $this->assertEquals('Minsk', $result['city']);
         $this->assertTrue(!isset($result['status']));
@@ -228,10 +220,8 @@ class CommandTest extends TestCase
         $connection->createCommand()->findAndModify('customer', ['name' => 'customer 1'], ['$wrongOperator' => ['status' => 1]]);
     }
 
-    /**
-     * @depends testBatchInsert
-     */
-    public function testAggregate()
+    #[Depends('testBatchInsert')]
+    public function testAggregate(): void
     {
         $connection = $this->getConnection();
         $rows = [
@@ -264,15 +254,15 @@ class CommandTest extends TestCase
         ];
         $result = $connection->createCommand()->aggregate('customer', $pipelines);
 
+        self::assertIsArray($result);
         $this->assertEquals(['_id' => '1', 'total' => 300], $result[0]);
     }
 
     /**
-     * @depends testAggregate
-     *
      * @see https://github.com/yiisoft/yii2-mongodb/issues/228
      */
-    public function testAggregateCursor()
+    #[Depends('testAggregate')]
+    public function testAggregateCursor(): void
     {
         $connection = $this->getConnection();
         $rows = [
@@ -314,15 +304,13 @@ class CommandTest extends TestCase
             ]
         ];
         $result = $connection->createCommand()->aggregate('customer', $pipelines, ['cursor' => ['batchSize' => 2]]);
-        $this->assertTrue($result instanceof Cursor);
+        self::assertInstanceOf(Cursor::class, $result);
 
         $this->assertEquals(['_id' => '1', 'total' => 600], $result->toArray()[0]);
     }
 
-    /**
-     * @depends testFind
-     */
-    public function testExplain()
+    #[Depends('testFind')]
+    public function testExplain(): void
     {
         $connection = $this->getConnection();
 
@@ -338,10 +326,8 @@ class CommandTest extends TestCase
         $this->assertArrayHasKey('executionStats', $result);
     }
 
-    /**
-     * @depends testCreateCollection
-     */
-    public function testListCollections()
+    #[Depends('testCreateCollection')]
+    public function testListCollections(): void
     {
         $connection = $this->getConnection();
 
@@ -353,12 +339,11 @@ class CommandTest extends TestCase
     }
 
     /**
-     * @depends testUpdate
-     * @depends testCount
-     *
      * @see https://github.com/yiisoft/yii2-mongodb/issues/168
      */
-    public function testUpdateUpsert()
+    #[Depends('testUpdate')]
+    #[Depends('testCount')]
+    public function testUpdateUpsert(): void
     {
         $connection = $this->getConnection();
 

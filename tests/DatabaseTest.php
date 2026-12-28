@@ -6,14 +6,17 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
 use yii\mongodb\Collection;
 use yii\mongodb\Command;
 use yii\mongodb\file\Collection as FileCollection;
 
-class DatabaseTest extends TestCase
+final class DatabaseTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection('customer');
@@ -23,12 +26,12 @@ class DatabaseTest extends TestCase
 
     // Tests :
 
-    public function testGetCollection()
+    public function testGetCollection(): void
     {
         $database = $this->getConnection()->getDatabase();
 
         $collection = $database->getCollection('customer');
-        $this->assertTrue($collection instanceof Collection);
+        self::assertSame(Collection::class, $collection::class);
         $this->assertSame($database, $collection->database);
 
         $collection2 = $database->getCollection('customer');
@@ -38,12 +41,12 @@ class DatabaseTest extends TestCase
         $this->assertNotSame($collection, $collectionRefreshed);
     }
 
-    public function testGetFileCollection()
+    public function testGetFileCollection(): void
     {
         $database = $this->getConnection()->getDatabase();
 
         $collection = $database->getFileCollection('testfs');
-        $this->assertTrue($collection instanceof FileCollection);
+        self::assertSame(FileCollection::class, $collection::class);
         $this->assertSame($database, $collection->database);
 
         $collection2 = $database->getFileCollection('testfs');
@@ -53,16 +56,16 @@ class DatabaseTest extends TestCase
         $this->assertNotSame($collection, $collectionRefreshed);
     }
 
-    public function testCreateCommand()
+    public function testCreateCommand(): void
     {
         $database = $this->getConnection()->getDatabase();
 
         $command = $database->createCommand();
-        $this->assertTrue($command instanceof Command);
+        self::assertSame(Command::class, $command::class);
         $this->assertEquals($database->name, $command->databaseName);
     }
 
-    public function testCreateCollection()
+    public function testCreateCollection(): void
     {
         $database = $this->getConnection()->getDatabase();
         $this->assertTrue($database->createCollection('customer'));

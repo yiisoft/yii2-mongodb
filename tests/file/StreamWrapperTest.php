@@ -6,12 +6,15 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\file;
 
 use yiiunit\extensions\mongodb\TestCase;
 
-class StreamWrapperTest extends TestCase
+final class StreamWrapperTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $connection = $this->getConnection();
@@ -26,7 +29,7 @@ class StreamWrapperTest extends TestCase
 
     // Tests :
 
-    public function testCreateFromDownload()
+    public function testCreateFromDownload(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -34,13 +37,14 @@ class StreamWrapperTest extends TestCase
         $document = $upload->addContent('test content')->complete();
 
         $document = $collection->findOne(['_id' => $document['_id']]);
+        self::assertIsArray($document);
         $resource = $document['file']->toResource();
         $this->assertTrue(is_resource($resource));
 
         $this->assertEquals('test content', stream_get_contents($resource));
     }
 
-    public function testWriteResource()
+    public function testWriteResource(): void
     {
         $connection = $this->getConnection();
         $this->mockApplication([
@@ -54,6 +58,7 @@ class StreamWrapperTest extends TestCase
 
         $url = "gridfs://{$databaseName}.fs?filename=test.txt";
         $resource = fopen($url, 'w');
+        self::assertIsResource($resource);
         fwrite($resource, 'begin ');
         fwrite($resource, 'end');
         fclose($resource);
@@ -65,7 +70,23 @@ class StreamWrapperTest extends TestCase
         $this->assertEquals('begin end', $document['file']->toString());
     }
 
-    public function testReadResource()
+    public function testExplicitCollection(): void
+    {
+        $connection = $this->getConnection();
+        $protocol = $connection->registerFileStreamWrapper(true);
+        $collection = $connection->getFileCollection();
+        $context = stream_context_create([$protocol => ['collection' => $collection]]);
+        $stream = fopen("{$protocol}://example.fs?filename=explicit.txt", 'w', false, $context);
+        self::assertIsResource($stream);
+        fwrite($stream, 'content');
+        fclose($stream);
+
+        $document = $collection->findOne(['filename' => 'explicit.txt']);
+        self::assertIsArray($document);
+        self::assertSame('content', $document['file']->toString());
+    }
+
+    public function testReadResource(): void
     {
         $connection = $this->getConnection();
         $this->mockApplication([
@@ -84,10 +105,11 @@ class StreamWrapperTest extends TestCase
         $url = "gridfs://{$databaseName}.fs?_id=" . $document['_id'];
         $resource = fopen($url, 'r');
 
+        self::assertIsResource($resource);
         $this->assertEquals('test content', stream_get_contents($resource));
     }
 
-    public function testSeek()
+    public function testSeek(): void
     {
         $connection = $this->getConnection();
         $this->mockApplication([
@@ -101,11 +123,13 @@ class StreamWrapperTest extends TestCase
 
         $url = "gridfs://{$databaseName}.fs?filename=test.txt";
         $resource = fopen($url, 'w');
+        self::assertIsResource($resource);
         fwrite($resource, 'begin end');
         fclose($resource);
 
         $url = "gridfs://{$databaseName}.fs?filename=test.txt";
         $resource = fopen($url, 'r');
+        self::assertIsResource($resource);
         $data = fgets($resource);
 
         fseek($resource, 0);

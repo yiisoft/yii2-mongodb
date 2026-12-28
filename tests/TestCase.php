@@ -6,30 +6,33 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
 use yii\helpers\ArrayHelper;
 use yii\helpers\FileHelper;
 use yii\mongodb\Connection;
-use Yii;
 use yii\mongodb\Exception;
 
 abstract class TestCase extends \PHPUnit\Framework\TestCase
 {
-    public static $params;
+    /** @var array<string, mixed>|null */
+    public static ?array $params = null;
     /**
-     * @var array Mongo connection configuration.
+     * @var array<array-key, mixed> Mongo connection configuration.
      */
-    protected $mongoDbConfig = [
+    protected array $mongoDbConfig = [
         'dsn' => 'mongodb://localhost:27017',
         'defaultDatabaseName' => 'yii2test',
         'options' => [],
     ];
     /**
-     * @var Connection Mongo connection instance.
+     * @var Connection|null Mongo connection instance.
      */
-    protected $mongodb;
+    protected ?Connection $mongodb = null;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -40,9 +43,9 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         if (!empty($config)) {
             $this->mongoDbConfig = $config;
         }
-        //$this->mockApplication();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         if ($this->mongodb) {
@@ -50,6 +53,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         }
         $this->destroyApplication();
         $this->removeTestFilePath();
+        parent::tearDown();
     }
 
     /**
@@ -58,22 +62,22 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      * @param  mixed $default default value to use when param is not set.
      * @return mixed  the value of the configuration param
      */
-    public static function getParam($name, $default = null)
+    public static function getParam(string $name, mixed $default = null): mixed
     {
         if (static::$params === null) {
             static::$params = require(__DIR__ . '/data/config.php');
         }
 
-        return isset(static::$params[$name]) ? static::$params[$name] : $default;
+        return static::$params[$name] ?? $default;
     }
 
     /**
      * Populates Yii::$app with a new application
      * The application will be destroyed on tearDown() automatically.
-     * @param array $config The application configuration, if needed
+     * @param array<array-key, mixed> $config The application configuration, if needed
      * @param string $appClass name of the application class to create
      */
-    protected function mockApplication($config = [], $appClass = '\yii\console\Application')
+    protected function mockApplication(array $config = [], string $appClass = \yii\console\Application::class): void
     {
         new $appClass(ArrayHelper::merge([
             'id' => 'testapp',
@@ -83,7 +87,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         ], $config));
     }
 
-    protected function getVendorPath()
+    protected function getVendorPath(): string
     {
         $vendor = dirname(dirname(__DIR__)) . '/vendor';
         if (!is_dir($vendor)) {
@@ -95,9 +99,9 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     /**
      * Destroys application in Yii::$app by setting it to null.
      */
-    protected function destroyApplication()
+    protected function destroyApplication(): void
     {
-        Yii::$app = null;
+        \yii\BaseYii::$app = null;
     }
 
     /**
@@ -105,7 +109,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      * @param  bool $open  whether to open test database
      * @return \yii\mongodb\Connection
      */
-    public function getConnection($reset = false, $open = true)
+    public function getConnection(bool $reset = false, bool $open = true): Connection
     {
         if (!$reset && $this->mongodb) {
             return $this->mongodb;
@@ -132,7 +136,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      * Drops the specified collection.
      * @param string $name collection name.
      */
-    protected function dropCollection($name)
+    protected function dropCollection(string $name): void
     {
         if ($this->mongodb) {
             try {
@@ -147,7 +151,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      * Drops the specified file collection.
      * @param string $name file collection name.
      */
-    protected function dropFileCollection($name = 'fs')
+    protected function dropFileCollection(string $name = 'fs'): void
     {
         if ($this->mongodb) {
             try {
@@ -161,11 +165,11 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     /**
      * Finds all records in collection.
      * @param  \yii\mongodb\Collection $collection
-     * @param  array                   $condition
-     * @param  array                   $fields
-     * @return array                   rows
+     * @param  array<array-key, mixed>                   $condition
+     * @param  array<array-key, mixed>                   $fields
+     * @return array<array-key, mixed>                   rows
      */
-    protected function findAll($collection, $condition = [], $fields = [])
+    protected function findAll(\yii\mongodb\Collection $collection, array $condition = [], array $fields = []): array
     {
         $cursor = $collection->find($condition, $fields);
         $result = [];
@@ -179,7 +183,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     /**
      * @return string test file path
      */
-    protected function getTestFilePath()
+    protected function getTestFilePath(): string
     {
         return dirname(__DIR__) . '/runtime/test-tmp';
     }
@@ -188,7 +192,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      * Ensures test file path exists.
      * @return string test file path
      */
-    protected function ensureTestFilePath()
+    protected function ensureTestFilePath(): string
     {
         $path = $this->getTestFilePath();
         FileHelper::createDirectory($path);
@@ -198,7 +202,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     /**
      * Removes the test file path.
      */
-    protected function removeTestFilePath()
+    protected function removeTestFilePath(): void
     {
         $path = $this->getTestFilePath();
         FileHelper::removeDirectory($path);
@@ -208,15 +212,12 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      * Invokes a inaccessible method
      * @param object $object
      * @param string $method
-     * @param array $args
+     * @param array<array-key, mixed> $args
      * @return mixed
      * @since 2.1.3
      */
-    protected function invokeMethod($object, $method, $args = [])
+    protected function invokeMethod(object $object, string $method, array $args = []): mixed
     {
-        $reflection = new \ReflectionClass($object->className());
-        $method = $reflection->getMethod($method);
-        $method->setAccessible(true);
-        return $method->invokeArgs($object, $args);
+        return (new \ReflectionMethod($object, $method))->invokeArgs($object, $args);
     }
 }

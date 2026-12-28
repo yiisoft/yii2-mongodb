@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\file;
 
 use MongoDB\BSON\ObjectID;
@@ -33,10 +35,10 @@ use yii\helpers\StringHelper;
  * ```
  *
  * @property-read string $bytes File content.
- * @property-read \MongoDB\Driver\Cursor $chunkCursor Chuck list cursor.
+ * @property-read \MongoDB\Driver\CursorInterface $chunkCursor Chuck list cursor.
  * @property-read \Iterator $chunkIterator Chuck cursor iterator.
- * @property-read array $document Document to be downloaded.
- * @property-write array|ObjectID $document Document raw data or document ID.
+ * @property-read array<array-key, mixed> $document Document to be downloaded.
+ * @property-write array<string, mixed>|object|string|int $document Document raw data or document ID.
  * @property-read string|null $filename File name.
  * @property-read resource $resource File stream resource.
  * @property-read int $size File size.
@@ -52,11 +54,11 @@ class Download extends BaseObject
     public $collection;
 
     /**
-     * @var array|ObjectID document to be downloaded.
+     * @var array<string, mixed>|object|string|int document to be downloaded.
      */
     private $_document;
     /**
-     * @var \MongoDB\Driver\Cursor cursor for the file chunks.
+     * @var \MongoDB\Driver\CursorInterface cursor for the file chunks.
      */
     private $_chunkCursor;
     /**
@@ -70,7 +72,7 @@ class Download extends BaseObject
 
 
     /**
-     * @return array document to be downloaded.
+     * @return array<array-key, mixed> document to be downloaded.
      * @throws InvalidConfigException on invalid document configuration.
      */
     public function getDocument()
@@ -93,7 +95,8 @@ class Download extends BaseObject
      * Sets data of the document to be downloaded.
      * Document can be specified by its ID, in this case its data will be fetched automatically
      * via extra query.
-     * @param array|ObjectID $document document raw data or document ID.
+     * @param array<string, mixed>|object|string|int $document document raw data or document ID.
+     * @return void
      */
     public function setDocument($document)
     {
@@ -123,7 +126,7 @@ class Download extends BaseObject
     /**
      * Returns file chunks read cursor.
      * @param bool $refresh whether to recreate cursor, if it is already exist.
-     * @return \MongoDB\Driver\Cursor chuck list cursor.
+     * @return \MongoDB\Driver\CursorInterface chuck list cursor.
      * @throws InvalidConfigException
      */
     public function getChunkCursor($refresh = false)
@@ -162,6 +165,9 @@ class Download extends BaseObject
     {
         $bytesWritten = 0;
         foreach ($this->getChunkCursor() as $chunk) {
+            if (!is_array($chunk)) {
+                throw new \UnexpectedValueException('GridFS requires array chunks.');
+            }
             $bytesWritten += fwrite($stream, $chunk['data']->getData());
         }
         return $bytesWritten;
@@ -176,7 +182,15 @@ class Download extends BaseObject
     {
         $filename = Yii::getAlias($filename);
         FileHelper::createDirectory(dirname($filename));
-        return $this->toStream(fopen($filename, 'w+'));
+        $stream = fopen($filename, 'wb');
+        if ($stream === false) {
+            throw new \RuntimeException("Cannot open '$filename' for writing.");
+        }
+        try {
+            return $this->toStream($stream);
+        } finally {
+            fclose($stream);
+        }
     }
 
     /**
@@ -187,6 +201,9 @@ class Download extends BaseObject
     {
         $result = '';
         foreach ($this->getChunkCursor() as $chunk) {
+            if (!is_array($chunk)) {
+                throw new \UnexpectedValueException('GridFS requires array chunks.');
+            }
             $result .= $chunk['data']->getData();
         }
         return $result;
@@ -209,7 +226,11 @@ class Download extends BaseObject
 
         $document = $this->getDocument();
         $url = "{$protocol}://{$this->collection->database->name}.{$this->collection->prefix}?_id={$document['_id']}";
-        return fopen($url, 'r', false, $context);
+        $stream = fopen($url, 'r', false, $context);
+        if ($stream === false) {
+            throw new \RuntimeException('Unable to open the GridFS download stream.');
+        }
+        return $stream;
     }
 
     /**
@@ -243,7 +264,7 @@ class Download extends BaseObject
 
         $chunkSize = $document['chunkSize'];
 
-        $startChunkNumber = floor($start / $chunkSize);
+        $startChunkNumber = intdiv($start, $chunkSize);
 
         $chunkIterator = $this->getChunkIterator();
 
