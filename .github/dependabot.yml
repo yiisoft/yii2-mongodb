@@ -28,4 +28,4 @@ updates:
     versioning-strategy: increase-if-necessary
     ignore:
       - dependency-name: "phpunit/phpunit"
-        versions: [ ">=10.0.0" ]
+        versions: [ ">=13.0.0" ]

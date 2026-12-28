@@ -4,7 +4,8 @@ Yii Framework 2 mongodb extension Change Log
 3.0.6 under development
 -----------------------
 
-- no changes in this release.
+- Enh #: The minimum supported PHP version is 8.3 (@s1lver)
+- Enh #: Raise the minimum required Yii version from 2.0.54 to 2.0.56 (@s1lver)
 
 
 3.0.5 November 03, 2026

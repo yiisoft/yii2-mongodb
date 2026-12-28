@@ -1,10 +1,9 @@
 includes:
   - vendor/phpstan/phpstan-phpunit/extension.neon
-  - phpstan-baseline.neon
 parameters:
   phpVersion:
-    min: 70400
-    max: 80400
+    min: 80300
+    max: 80500
   level: 8
   dynamicConstantNames:
     - YII_ENABLE_ERROR_HANDLER
