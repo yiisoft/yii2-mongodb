@@ -27,4 +27,5 @@ jobs:
     uses: yiisoft/yii2-actions/.github/workflows/php-cs-fixer.yml@9bfbe47bd91bc31a6ff9f0ea77ba3724d7816c3d # master
     with:
       configuration: .php-cs-fixer.dist.php
+      extensions: mongodb-2.6.0
       php-version: '["8.3"]'

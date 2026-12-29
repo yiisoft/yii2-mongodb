@@ -294,7 +294,7 @@ final class MongoDbManagerTest extends TestCase
                 'updatePost' => false,
                 'updateAnyPost' => true,
                 'blablabla' => false,
-                null => false,
+                '' => false,
             ],
         ];
 
