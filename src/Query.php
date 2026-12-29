@@ -239,19 +239,15 @@ class Query extends Component implements QueryInterface
     protected function fetchRowsInternal($cursor, $all)
     {
         $result = [];
-        if ($all) {
-            foreach ($cursor as $row) {
-                $result[] = $row;
+        /** @var array<array-key, mixed> $row */
+        foreach ($cursor as $row) {
+            if (!$all) {
+                return $row ?: false;
             }
-        } else {
-            if ($row = current($cursor->toArray())) {
-                $result = $row;
-            } else {
-                $result = false;
-            }
+            $result[] = $row;
         }
 
-        return $result;
+        return $all ? $result : false;
     }
 
     /**
@@ -365,8 +361,9 @@ class Query extends Component implements QueryInterface
         if (!empty($this->emulateExecution)) {
             return false;
         }
-        $cursor = $this->buildCursor($db);
-        return $this->fetchRows($cursor, false);
+        $query = clone $this;
+        $cursor = $query->limit(1)->buildCursor($db);
+        return $query->fetchRows($cursor, false);
     }
 
     /**
@@ -386,13 +383,14 @@ class Query extends Component implements QueryInterface
             return null;
         }
 
-        $originSelect = (array)$this->select;
-        if (!isset($originSelect['_id']) && array_search('_id', $originSelect, true) === false) {
-            $this->select['_id'] = false;
+        $query = clone $this;
+        $originSelect = (array)$query->select;
+        if (!isset($originSelect['_id']) && !in_array('_id', $originSelect, true)) {
+            $query->select['_id'] = false;
         }
 
-        $cursor = $this->buildCursor($db);
-        $row = $this->fetchRows($cursor, false);
+        $cursor = $query->limit(1)->buildCursor($db);
+        $row = $query->fetchRows($cursor, false);
 
         if (empty($row)) {
             return false;
@@ -502,11 +500,12 @@ class Query extends Component implements QueryInterface
         if (!empty($this->emulateExecution)) {
             return false;
         }
-        $cursor = $this->buildCursor($db);
-        foreach ($cursor as $row) {
-            return true;
-        }
-        return false;
+
+        $query = clone $this;
+        $query->select(['_id'])->limit(1)->orderBy([]);
+        unset($query->options['sort']);
+
+        return $query->buildCursor($db)->toArray() !== [];
     }
 
     /**
