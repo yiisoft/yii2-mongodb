@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\rbac;
 
 /**
@@ -17,7 +19,7 @@ namespace yii\mongodb\rbac;
 class Permission extends \yii\rbac\Permission
 {
     /**
-     * @var array|null list of parent item names.
+     * @var array<array-key, mixed>|null list of parent item names.
      */
     public $parents;
 }

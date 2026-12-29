@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\file;
 
 use Yii;
@@ -38,8 +40,8 @@ use yii\web\UploadedFile;
  *
  * Note: [[newFileContent]] always takes precedence over [[file]].
  *
- * @property-read null|string $fileContent File content.
- * @property-read resource $fileResource File stream resource.
+ * @property-read null|string|false $fileContent File content.
+ * @property-read resource|false $fileResource File stream resource.
  *
  * @author Paul Klimov <klimov.paul@gmail.com>
  * @since 2.0
@@ -52,7 +54,7 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
      */
     public static function find()
     {
-        return Yii::createObject(ActiveQuery::className(), [get_called_class()]);
+        return Yii::createObject(ActiveQuery::class, [get_called_class()]);
     }
 
     /**
@@ -81,7 +83,7 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
      * }
      * ```
      *
-     * @return array list of attribute names.
+     * @return array<array-key, mixed> list of attribute names.
      */
     public function attributes()
     {
@@ -99,6 +101,8 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
 
     /**
      * @see ActiveRecord::insert()
+     * @param string[]|null $attributes
+     * @return bool
      */
     protected function insertInternal($attributes = null)
     {
@@ -117,6 +121,7 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
             $newFileContent = $values['newFileContent'];
             unset($values['newFileContent']);
         }
+        $newFile = null;
         if (isset($values['file'])) {
             $newFile = $values['file'];
             unset($values['file']);
@@ -144,6 +149,7 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
     /**
      * @see ActiveRecord::update()
      * @throws StaleObjectException
+     * @param string[]|null $attributes
      */
     protected function updateInternal($attributes = null)
     {
@@ -161,6 +167,7 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
             $newFileContent = $values['newFileContent'];
             unset($values['newFileContent']);
         }
+        $newFile = null;
         if (isset($values['file'])) {
             $newFile = $values['file'];
             unset($values['file']);
@@ -199,8 +206,11 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
             // We do not check the return value of update() because it's possible
             // that it doesn't change anything and thus returns 0.
             $rows = $collection->update($condition, $values);
-            if ($lock !== null && !$rows) {
-                throw new StaleObjectException('The object being updated is outdated.');
+            if ($lock !== null) {
+                if (!$rows) {
+                    throw new StaleObjectException('The object being updated is outdated.');
+                }
+                $this->setAttribute($lock, $values[$lock]);
             }
         }
 
@@ -236,7 +246,7 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
 
     /**
      * Refreshes the [[file]] attribute from file collection, using current primary key.
-     * @return \MongoGridFSFile|null refreshed file value.
+     * @return Download|null refreshed file value.
      */
     public function refreshFile()
     {
@@ -248,7 +258,7 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
 
     /**
      * Returns the associated file content.
-     * @return null|string file content.
+     * @return null|string|false file content.
      * @throws \yii\base\InvalidParamException on invalid file attribute value.
      */
     public function getFileContent()
@@ -308,7 +318,7 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
      * This method returns a stream resource that can be used with all file functions in PHP,
      * which deal with reading files. The contents of the file are pulled out of MongoDB on the fly,
      * so that the whole file does not have to be loaded into memory first.
-     * @return resource file stream resource.
+     * @return resource|false file stream resource.
      * @throws \yii\base\InvalidParamException on invalid file attribute value.
      */
     public function getFileResource()

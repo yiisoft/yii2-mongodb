@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\validators;
 
 use MongoDB\BSON\UTCDateTime;
@@ -13,8 +15,9 @@ use yii\base\Model;
 use yii\mongodb\validators\MongoDateValidator;
 use yiiunit\extensions\mongodb\TestCase;
 
-class MongoDateValidatorTest extends TestCase
+final class MongoDateValidatorTest extends TestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -22,14 +25,14 @@ class MongoDateValidatorTest extends TestCase
         date_default_timezone_set('UTC');
     }
 
-    public function testValidateValue()
+    public function testValidateValue(): void
     {
         $validator = new MongoDateValidator();
         $this->assertFalse($validator->validate('string'));
         $this->assertTrue($validator->validate(new UTCDateTime(time() * 1000)));
     }
 
-    public function testValidateAttribute()
+    public function testValidateAttribute(): void
     {
         $model = new MongoDateTestModel();
 
@@ -39,13 +42,13 @@ class MongoDateValidatorTest extends TestCase
         $this->assertTrue($model->validate());
     }
 
-    public function testMongoDateAttribute()
+    public function testMongoDateAttribute(): void
     {
         $model = new MongoDateTestModel();
 
         $model->date = '05/08/2015';
         $this->assertTrue($model->validate());
-        $this->assertTrue($model->mongoDate instanceof UTCDateTime);
+        self::assertInstanceOf(UTCDateTime::class, $model->mongoDate);
         $this->assertEquals('2015-05-08', $model->mongoDate->toDateTime()->format('Y-m-d'));
 
         $model->date = $model->mongoDate;
@@ -56,13 +59,13 @@ class MongoDateValidatorTest extends TestCase
 
 class MongoDateTestModel extends Model
 {
-    public $date;
-    public $mongoDate;
+    public string|UTCDateTime|null $date = null;
+    public int|UTCDateTime|null $mongoDate = null;
 
-    public function rules()
+    public function rules(): array
     {
         return [
-            ['date', MongoDateValidator::className(), 'format' => 'MM/dd/yyyy', 'mongoDateAttribute' => 'mongoDate']
+            ['date', MongoDateValidator::class, 'format' => 'MM/dd/yyyy', 'mongoDateAttribute' => 'mongoDate']
         ];
     }
 }

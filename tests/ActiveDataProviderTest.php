@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
 use MongoDB\BSON\ObjectID;
@@ -14,8 +16,9 @@ use yii\mongodb\Query;
 use yiiunit\extensions\mongodb\data\ar\ActiveRecord;
 use yiiunit\extensions\mongodb\data\ar\Customer;
 
-class ActiveDataProviderTest extends TestCase
+final class ActiveDataProviderTest extends TestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -24,6 +27,7 @@ class ActiveDataProviderTest extends TestCase
         $this->setUpTestRows();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection(Customer::collectionName());
@@ -33,7 +37,7 @@ class ActiveDataProviderTest extends TestCase
     /**
      * Sets up test rows.
      */
-    protected function setUpTestRows()
+    protected function setUpTestRows(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $rows = [];
@@ -50,7 +54,7 @@ class ActiveDataProviderTest extends TestCase
 
     // Tests :
 
-    public function testQuery()
+    public function testQuery(): void
     {
         $query = new Query();
         $query->from('customer');
@@ -73,16 +77,16 @@ class ActiveDataProviderTest extends TestCase
         $this->assertEquals(5, count($models));
     }
 
-    public function testActiveQuery()
+    public function testActiveQuery(): void
     {
         $provider = new ActiveDataProvider([
             'query' => Customer::find()->orderBy('id ASC'),
         ]);
         $models = $provider->getModels();
         $this->assertEquals(10, count($models));
-        $this->assertTrue($models[0] instanceof Customer);
+        self::assertInstanceOf(Customer::class, $models[0]);
         $keys = $provider->getKeys();
-        $this->assertTrue($keys[0] instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $keys[0]);
 
         $provider = new ActiveDataProvider([
             'query' => Customer::find(),

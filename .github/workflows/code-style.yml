@@ -14,7 +14,7 @@ on:
       - ".github/PULL_REQUEST_TEMPLATE.md"
       - ".github/SECURITY.md"
       - ".gitignore"
-      - "docker-compose.yml"
+      - "compose.yml"
       - "LICENSE.md"
       - "README.md"
       - "CHANGELOG.md"
@@ -27,4 +27,5 @@ jobs:
     uses: yiisoft/yii2-actions/.github/workflows/php-cs-fixer.yml@9bfbe47bd91bc31a6ff9f0ea77ba3724d7816c3d # master
     with:
       configuration: .php-cs-fixer.dist.php
-      php-version: '["7.4"]'
+      extensions: mongodb-2.6.0
+      tools: pecl

@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\i18n;
 
 use yii\base\InvalidConfigException;
@@ -69,8 +71,10 @@ use yii\mongodb\Query;
  */
 class MongoDbMessageSource extends MessageSource
 {
+    use \yii\mongodb\ConnectionTrait;
+
     /**
-     * @var Connection|array|string the MongoDB connection object or the application component ID of the MongoDB connection.
+     * @var Connection|array<array-key, mixed>|string the MongoDB connection object or the application component ID of the MongoDB connection.
      *
      * After the MongoDbMessageSource object is created, if you want to change this property, you should only assign
      * it with a MongoDB connection object.
@@ -79,7 +83,7 @@ class MongoDbMessageSource extends MessageSource
      */
     public $db = 'mongodb';
     /**
-     * @var Cache|array|string the cache object or the application component ID of the cache object.
+     * @var Cache|array<array-key, mixed>|string the cache object or the application component ID of the cache object.
      * The messages data will be cached using this cache object.
      * Note, that to enable caching you have to set [[enableCaching]] to `true`, otherwise setting this property has no effect.
      *
@@ -92,7 +96,7 @@ class MongoDbMessageSource extends MessageSource
      */
     public $cache = 'cache';
     /**
-     * @var string|array the name of the MongoDB collection, which stores translated messages.
+     * @var string|array<array-key, mixed> the name of the MongoDB collection, which stores translated messages.
      * This collection is better to be pre-created with fields 'category' and 'language' indexed.
      */
     public $collection = 'message';
@@ -113,13 +117,14 @@ class MongoDbMessageSource extends MessageSource
      * This method will initialize the [[db]] property to make sure it refers to a valid DB connection.
      * Configured [[cache]] component would also be initialized.
      * @throws InvalidConfigException if [[db]] is invalid or [[cache]] is invalid.
+     * @return void
      */
     public function init()
     {
         parent::init();
-        $this->db = Instance::ensure($this->db, Connection::className());
+        $this->db = Instance::ensure($this->db, Connection::class);
         if ($this->enableCaching) {
-            $this->cache = Instance::ensure($this->cache, Cache::className());
+            $this->cache = Instance::ensure($this->cache, Cache::class);
         }
     }
 
@@ -130,7 +135,7 @@ class MongoDbMessageSource extends MessageSource
      *
      * @param string $category the message category
      * @param string $language the target language
-     * @return array the loaded messages. The keys are original messages, and the values
+     * @return array<array-key, mixed> the loaded messages. The keys are original messages, and the values
      * are translated messages.
      */
     protected function loadMessages($category, $language)
@@ -141,10 +146,10 @@ class MongoDbMessageSource extends MessageSource
                 $category,
                 $language,
             ];
-            $messages = $this->cache->get($key);
+            $messages = Instance::ensure($this->cache, Cache::class)->get($key);
             if ($messages === false) {
                 $messages = $this->loadMessagesFromDb($category, $language);
-                $this->cache->set($key, $messages, $this->cachingDuration);
+                Instance::ensure($this->cache, Cache::class)->set($key, $messages, $this->cachingDuration);
             }
 
             return $messages;
@@ -158,12 +163,12 @@ class MongoDbMessageSource extends MessageSource
      * You may override this method to customize the message storage in the MongoDB.
      * @param string $category the message category.
      * @param string $language the target language.
-     * @return array the messages loaded from database.
+     * @return array<array-key, mixed> the messages loaded from database.
      */
     protected function loadMessagesFromDb($category, $language)
     {
         $fallbackLanguage = substr($language, 0, 2);
-        $fallbackSourceLanguage = substr($this->sourceLanguage, 0, 2);
+        $fallbackSourceLanguage = substr($this->sourceLanguage ?? \Yii::$app->sourceLanguage, 0, 2);
 
         $languages = [
             $language,
@@ -176,7 +181,7 @@ class MongoDbMessageSource extends MessageSource
             ->from($this->collection)
             ->andWhere(['category' => $category])
             ->andWhere(['language' => array_unique($languages)])
-            ->all($this->db);
+            ->all($this->mongoConnection());
 
         if (count($rows) > 1) {
             $languagePriorities = [

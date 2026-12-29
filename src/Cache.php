@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use Yii;
@@ -36,15 +38,17 @@ use yii\di\Instance;
  */
 class Cache extends \yii\caching\Cache
 {
+    use \yii\mongodb\ConnectionTrait;
+
     /**
-     * @var Connection|array|string the MongoDB connection object or the application component ID of the MongoDB connection.
+     * @var Connection|array<array-key, mixed>|string the MongoDB connection object or the application component ID of the MongoDB connection.
      * After the Cache object is created, if you want to change this property, you should only assign it
      * with a MongoDB connection object.
      * Starting from version 2.0.2, this can also be a configuration array for creating the object.
      */
     public $db = 'mongodb';
     /**
-     * @var string|array the name of the MongoDB collection that stores the cache data.
+     * @var string|array<array-key, mixed> the name of the MongoDB collection that stores the cache data.
      * Please refer to [[Connection::getCollection()]] on how to specify this parameter.
      * This collection is better to be pre-created with fields 'id' and 'expire' indexed.
      */
@@ -61,11 +65,12 @@ class Cache extends \yii\caching\Cache
      * Initializes the Cache component.
      * This method will initialize the [[db]] property to make sure it refers to a valid MongoDB connection.
      * @throws InvalidConfigException if [[db]] is invalid.
+     * @return void
      */
     public function init()
     {
         parent::init();
-        $this->db = Instance::ensure($this->db, Connection::className());
+        $this->db = Instance::ensure($this->db, Connection::class);
     }
 
     /**
@@ -91,7 +96,7 @@ class Cache extends \yii\caching\Cache
                     ],
                 ],
             ])
-            ->one($this->db);
+            ->one($this->mongoConnection());
 
         if (empty($row)) {
             return false;
@@ -110,7 +115,7 @@ class Cache extends \yii\caching\Cache
      */
     protected function setValue($key, $value, $expire)
     {
-        $result = $this->db->getCollection($this->cacheCollection)
+        $result = $this->mongoConnection()->getCollection($this->cacheCollection)
             ->update(['id' => $key], [
                 'expire' => $expire > 0 ? $expire + time() : 0,
                 'data' => $value,
@@ -143,7 +148,7 @@ class Cache extends \yii\caching\Cache
         }
 
         try {
-            $this->db->getCollection($this->cacheCollection)
+            $this->mongoConnection()->getCollection($this->cacheCollection)
                 ->insert([
                     'id' => $key,
                     'expire' => $expire,
@@ -164,7 +169,7 @@ class Cache extends \yii\caching\Cache
      */
     protected function deleteValue($key)
     {
-        $this->db->getCollection($this->cacheCollection)->remove(['id' => $key]);
+        $this->mongoConnection()->getCollection($this->cacheCollection)->remove(['id' => $key]);
         return true;
     }
 
@@ -175,7 +180,7 @@ class Cache extends \yii\caching\Cache
      */
     protected function flushValues()
     {
-        $this->db->getCollection($this->cacheCollection)->remove();
+        $this->mongoConnection()->getCollection($this->cacheCollection)->remove();
         return true;
     }
 
@@ -183,11 +188,12 @@ class Cache extends \yii\caching\Cache
      * Removes the expired data values.
      * @param bool $force whether to enforce the garbage collection regardless of [[gcProbability]].
      * Defaults to false, meaning the actual deletion happens with the probability as specified by [[gcProbability]].
+     * @return void
      */
     public function gc($force = false)
     {
         if ($force || random_int(0, 1000000) < $this->gcProbability) {
-            $this->db->getCollection($this->cacheCollection)
+            $this->mongoConnection()->getCollection($this->cacheCollection)
                 ->remove([
                     'expire' => [
                         '$gt' => 0,

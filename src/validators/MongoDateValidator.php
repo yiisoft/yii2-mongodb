@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\validators;
 
 use MongoDB\BSON\UTCDateTime;
@@ -49,6 +51,7 @@ class MongoDateValidator extends DateValidator
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function validateAttribute($model, $attribute)
     {
@@ -66,7 +69,7 @@ class MongoDateValidator extends DateValidator
                 $timestamp = $model->{$this->timestampAttribute};
                 $mongoDateAttributeValue = $model->{$this->mongoDateAttribute};
                 // ensure "dirty attributes" support :
-                if (!($mongoDateAttributeValue instanceof UTCDateTime) || $mongoDateAttributeValue->sec !== $timestamp) {
+                if (!($mongoDateAttributeValue instanceof UTCDateTime) || (string) $mongoDateAttributeValue !== (string) ($timestamp * 1000)) {
                     $model->{$this->mongoDateAttribute} = new UTCDateTime($timestamp * 1000);
                 }
             }

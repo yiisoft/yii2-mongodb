@@ -6,9 +6,12 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\console\controllers;
 
-use yii\console\controllers\BaseMigrateController;
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Group;
 use yii\helpers\FileHelper;
 use yii\mongodb\Exception;
 use yii\mongodb\Migration;
@@ -19,34 +22,34 @@ use yiiunit\extensions\mongodb\TestCase;
 /**
  * Unit test for [[\yii\mongodb\console\controllers\MigrateController]].
  * @see MigrateController
- *
- * @group mongodb
- * @group console
  */
-class MigrateControllerTest extends TestCase
+#[Group('mongodb')]
+#[Group('console')]
+final class MigrateControllerTest extends TestCase
 {
     /**
-     * @var string name of the migration controller class, which is under test.
+     * @var class-string<EchoMigrateController> name of the migration controller class, which is under test.
      */
-    protected $migrateControllerClass;
+    protected string $migrateControllerClass;
     /**
      * @var string name of the migration base class.
      */
-    protected $migrationBaseClass;
+    protected string $migrationBaseClass;
     /**
      * @var string test migration path.
      */
-    protected $migrationPath;
+    protected string $migrationPath;
     /**
      * @var string test migration namespace
      */
-    protected $migrationNamespace;
+    protected string $migrationNamespace;
 
 
+    #[\Override]
     public function setUp(): void
     {
-        $this->migrateControllerClass = EchoMigrateController::className();
-        $this->migrationBaseClass = Migration::className();
+        $this->migrateControllerClass = EchoMigrateController::class;
+        $this->migrationBaseClass = Migration::class;
 
         parent::setUp();
 
@@ -58,6 +61,7 @@ class MigrateControllerTest extends TestCase
         Yii::$app->setComponents(['mongodb' => $this->getConnection()]);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         parent::tearDown();
@@ -71,7 +75,7 @@ class MigrateControllerTest extends TestCase
         $this->tearDownMigrationPath();
     }
 
-    public function setUpMigrationPath()
+    public function setUpMigrationPath(): void
     {
         $this->migrationPath = Yii::getAlias('@yiiunit/extensions/mongodb/runtime/test_migrations');
         FileHelper::createDirectory($this->migrationPath);
@@ -80,22 +84,20 @@ class MigrateControllerTest extends TestCase
         }
     }
 
-    public function tearDownMigrationPath()
+    public function tearDownMigrationPath(): void
     {
         FileHelper::removeDirectory($this->migrationPath);
     }
 
     /**
      * Creates test migrate controller instance.
-     * @param array $config controller configuration.
-     * @return BaseMigrateController migrate command instance.
+     * @param array<array-key, mixed> $config controller configuration.
+     * @return EchoMigrateController migrate command instance.
      */
-    protected function createMigrateController(array $config = [])
+    protected function createMigrateController(array $config = []): EchoMigrateController
     {
-        $module = $this->getMockBuilder('yii\\base\\Module')
-            ->setConstructorArgs(['console'])
-            ->setMethods(['fake'])
-            ->getMock();
+        $module = \yii\BaseYii::$app;
+        self::assertInstanceOf(\yii\console\Application::class, $module);
 
         $class = $this->migrateControllerClass;
         $migrateController = new $class('migrate', $module);
@@ -106,13 +108,14 @@ class MigrateControllerTest extends TestCase
             $this->markTestSkipped('`migrationNamespaces` not supported by this Yii framework version');
         }
 
-        return Yii::configure($migrateController, $config);
+        Yii::configure($migrateController, $config);
+        return $migrateController;
     }
 
     /**
-     * @return array applied migration entries
+     * @return array<array-key, mixed> applied migration entries
      */
-    protected function getMigrationHistory()
+    protected function getMigrationHistory(): array
     {
         $query = new Query();
         return $query->from('migration')->all();
@@ -121,18 +124,20 @@ class MigrateControllerTest extends TestCase
     /**
      * Emulates running of the migrate controller action.
      * @param string $actionID id of action to be run.
-     * @param array $args action arguments.
-     * @param array $config controller configuration.
+     * @param array<array-key, mixed> $args action arguments.
+     * @param array<array-key, mixed> $config controller configuration.
      * @return string command output.
      */
-    protected function runMigrateControllerAction($actionID, array $args = [], array $config = [])
+    protected function runMigrateControllerAction(string $actionID, array $args = [], array $config = []): string
     {
         $controller = $this->createMigrateController($config);
         ob_start();
         ob_implicit_flush(false);
         $controller->run($actionID, $args);
 
-        return ob_get_clean();
+        $output = ob_get_clean();
+        self::assertIsString($output);
+        return $output;
     }
 
     /**
@@ -140,7 +145,7 @@ class MigrateControllerTest extends TestCase
      * @param string|null $date
      * @return string generated class name
      */
-    protected function createMigration($name, $date = null)
+    protected function createMigration(string $name, ?string $date = null): string
     {
         if ($date === null) {
             $date = gmdate('ymd_His');
@@ -171,7 +176,7 @@ CODE;
      * @param string|null $date
      * @return string generated class name
      */
-    protected function createNamespaceMigration($name, $date = null)
+    protected function createNamespaceMigration(string $name, ?string $date = null): string
     {
         if ($date === null) {
             $date = gmdate('ymdHis');
@@ -202,10 +207,10 @@ CODE;
 
     /**
      * Checks if applied migration history matches expected one.
-     * @param array $expectedMigrations migration names in expected order
+     * @param array<array-key, mixed> $expectedMigrations migration names in expected order
      * @param string $message failure message
      */
-    protected function assertMigrationHistory(array $expectedMigrations, $message = '')
+    protected function assertMigrationHistory(array $expectedMigrations, string $message = ''): void
     {
         $success = true;
         $migrationHistory = $this->getMigrationHistory();
@@ -232,7 +237,7 @@ CODE;
 
     // Tests :
 
-    public function testCreate()
+    public function testCreate(): void
     {
         $migrationName = 'test_migration';
         $this->runMigrateControllerAction('create', [$migrationName]);
@@ -241,7 +246,7 @@ CODE;
         $this->assertStringContainsString($migrationName, basename($files[0]), 'Wrong migration name!');
     }
 
-    public function testUp()
+    public function testUp(): void
     {
         $this->createMigration('test1');
         $this->createMigration('test2');
@@ -251,10 +256,8 @@ CODE;
         $this->assertMigrationHistory(['m*_base', 'm*_test1', 'm*_test2']);
     }
 
-    /**
-     * @depends testUp
-     */
-    public function testUpCount()
+    #[Depends('testUp')]
+    public function testUpCount(): void
     {
         $this->createMigration('test1');
         $this->createMigration('test2');
@@ -264,10 +267,8 @@ CODE;
         $this->assertMigrationHistory(['m*_base', 'm*_test1']);
     }
 
-    /**
-     * @depends testUp
-     */
-    public function testDownCount()
+    #[Depends('testUp')]
+    public function testDownCount(): void
     {
         $this->createMigration('test1');
         $this->createMigration('test2');
@@ -278,10 +279,8 @@ CODE;
         $this->assertMigrationHistory(['m*_base', 'm*_test1']);
     }
 
-    /**
-     * @depends testDownCount
-     */
-    public function testDownAll()
+    #[Depends('testDownCount')]
+    public function testDownAll(): void
     {
         $this->createMigration('test1');
         $this->createMigration('test2');
@@ -292,10 +291,8 @@ CODE;
         $this->assertMigrationHistory(['m*_base']);
     }
 
-    /**
-     * @depends testUp
-     */
-    public function testHistory()
+    #[Depends('testUp')]
+    public function testHistory(): void
     {
         $output = $this->runMigrateControllerAction('history');
         $this->assertStringContainsString('No migration', $output);
@@ -309,10 +306,8 @@ CODE;
         $this->assertStringContainsString('_test2', $output);
     }
 
-    /**
-     * @depends testUp
-     */
-    public function testNew()
+    #[Depends('testUp')]
+    public function testNew(): void
     {
         $this->createMigration('test1');
 
@@ -325,7 +320,7 @@ CODE;
         $this->assertStringNotContainsString('_test1', $output);
     }
 
-    public function testMark()
+    public function testMark(): void
     {
         $version = '010101_000001';
         $this->createMigration('mark1', $version);
@@ -335,7 +330,7 @@ CODE;
         $this->assertMigrationHistory(['m*_base', 'm*_mark1']);
     }
 
-    public function testTo()
+    public function testTo(): void
     {
         $version = '020202_000001';
         $this->createMigration('to1', $version);
@@ -345,10 +340,8 @@ CODE;
         $this->assertMigrationHistory(['m*_base', 'm*_to1']);
     }
 
-    /**
-     * @depends testUp
-     */
-    public function testRedo()
+    #[Depends('testUp')]
+    public function testRedo(): void
     {
         $this->createMigration('redo');
         $this->runMigrateControllerAction('up');
@@ -360,10 +353,8 @@ CODE;
 
     // namespace :
 
-    /**
-     * @depends testCreate
-     */
-    public function testNamespaceCreate()
+    #[Depends('testCreate')]
+    public function testNamespaceCreate(): void
     {
         // default namespace apply :
         $migrationName = 'testDefaultNamespace';
@@ -373,6 +364,7 @@ CODE;
         ]);
         $files = FileHelper::findFiles($this->migrationPath);
         $fileContent = file_get_contents($files[0]);
+        self::assertIsString($fileContent);
         $this->assertStringContainsString("namespace {$this->migrationNamespace};", $fileContent);
         $this->assertMatchesRegularExpression('/class M[0-9]{12}' . ucfirst($migrationName) . '/s', $fileContent);
         unlink($files[0]);
@@ -385,6 +377,7 @@ CODE;
         ]);
         $files = FileHelper::findFiles($this->migrationPath);
         $fileContent = file_get_contents($files[0]);
+        self::assertIsString($fileContent);
         $this->assertStringContainsString("namespace {$this->migrationNamespace};", $fileContent);
         unlink($files[0]);
 
@@ -396,13 +389,12 @@ CODE;
         ]);
         $files = FileHelper::findFiles($this->migrationPath);
         $fileContent = file_get_contents($files[0]);
+        self::assertIsString($fileContent);
         $this->assertStringNotContainsString("namespace {$this->migrationNamespace};", $fileContent);
     }
 
-    /**
-     * @depends testUp
-     */
-    public function testNamespaceUp()
+    #[Depends('testUp')]
+    public function testNamespaceUp(): void
     {
         $this->createNamespaceMigration('nsTest1');
         $this->createNamespaceMigration('nsTest2');
@@ -419,11 +411,9 @@ CODE;
         ]);
     }
 
-    /**
-     * @depends testNamespaceUp
-     * @depends testDownCount
-     */
-    public function testNamespaceDownCount()
+    #[Depends('testNamespaceUp')]
+    #[Depends('testDownCount')]
+    public function testNamespaceDownCount(): void
     {
         $this->createNamespaceMigration('down1');
         $this->createNamespaceMigration('down2');
@@ -441,11 +431,9 @@ CODE;
         ]);
     }
 
-    /**
-     * @depends testNamespaceUp
-     * @depends testHistory
-     */
-    public function testNamespaceHistory()
+    #[Depends('testNamespaceUp')]
+    #[Depends('testHistory')]
+    public function testNamespaceHistory(): void
     {
         $controllerConfig = [
             'migrationPath' => null,
@@ -464,10 +452,8 @@ CODE;
         $this->assertMatchesRegularExpression('/' . preg_quote($this->migrationNamespace) . '.*History2/s', $output);
     }
 
-    /**
-     * @depends testMark
-     */
-    public function testNamespaceMark()
+    #[Depends('testMark')]
+    public function testNamespaceMark(): void
     {
         $controllerConfig = [
             'migrationPath' => null,
@@ -482,10 +468,8 @@ CODE;
         $this->assertMigrationHistory(['m*_base', $this->migrationNamespace . '\\M*Mark1']);
     }
 
-    /**
-     * @depends testTo
-     */
-    public function testNamespaceTo()
+    #[Depends('testTo')]
+    public function testNamespaceTo(): void
     {
         $controllerConfig = [
             'migrationPath' => null,
@@ -501,11 +485,10 @@ CODE;
     }
 
     /**
-     * @depends testNamespaceHistory
-     *
      * @see https://github.com/yiisoft/yii2-mongodb/issues/170
      */
-    public function testGetMigrationHistory()
+    #[Depends('testNamespaceHistory')]
+    public function testGetMigrationHistory(): void
     {
         $connection = $this->getConnection();
 
@@ -571,15 +554,9 @@ CODE;
         );
     }
 
-    /**
-     * @depends testUp
-     */
-    public function testRefreshMigration()
+    #[Depends('testUp')]
+    public function testRefreshMigration(): void
     {
-        if (!is_callable(['yii\console\controllers\BaseMigrateController', 'actionFresh'])) {
-            $this->markTestSkipped('Method "yii\console\controllers\BaseMigrateController::actionFresh()" does not exist in this Yii framework version.');
-        }
-
         $connection = $this->getConnection();
 
         $collection = $connection->getCollection('hall_of_fame');
@@ -592,5 +569,40 @@ CODE;
         $this->assertStringContainsString('No new migrations found. Your system is up-to-date.', $result);
 
         $this->assertEmpty($connection->getDatabase()->listCollections(['name' => $collection->name]));
+    }
+
+    public function testCancelledMigrationAction(): void
+    {
+        $controller = $this->createMigrateController();
+        $controller->on($controller::EVENT_BEFORE_ACTION, static function (\yii\base\ActionEvent $event): void {
+            $event->isValid = false;
+        });
+        $action = $controller->createAction('history');
+        self::assertInstanceOf(\yii\base\Action::class, $action);
+        self::assertFalse($controller->beforeAction($action));
+    }
+
+    public function testNonTimestampedMigrationHistory(): void
+    {
+        $controller = $this->createMigrateController(['migrationNamespaces' => [$this->migrationNamespace]]);
+        $controller->db = $this->getConnection();
+        $controller->db->getCollection('migration')->insert(['version' => 'legacy_import', 'apply_time' => 12]);
+        self::assertSame(['legacy_import' => 12], $this->invokeMethod($controller, 'getMigrationHistory', [10]));
+    }
+
+    public function testFreshProtectsSystemCollections(): void
+    {
+        $command = $this->createMock(\yii\mongodb\Command::class);
+        $command->expects(self::once())->method('listCollections')->willReturn([
+            ['name' => 'system.users'], ['name' => 'system.roles'], ['name' => 'system.indexes'], ['name' => 'system.js'],
+        ]);
+        $command->expects(self::once())->method('delete')->with('system.js', []);
+        $command->expects(self::never())->method('dropIndexes');
+        $connection = $this->getMockBuilder(\yii\mongodb\Connection::class)
+            ->setConstructorArgs([['defaultDatabaseName' => 'test']])->onlyMethods(['createCommand'])->getMock();
+        $connection->expects(self::exactly(2))->method('createCommand')->willReturn($command);
+        $controller = $this->createMigrateController(['db' => $connection]);
+        $this->expectOutputRegex('/system.users skipped.*system.roles skipped.*system.indexes skipped.*system.js truncated/s');
+        $this->invokeMethod($controller, 'truncateDatabase');
     }
 }

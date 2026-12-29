@@ -6,34 +6,43 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\validators;
 
+use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
 use yii\base\Model;
 use yii\mongodb\validators\MongoIdValidator;
 use yiiunit\extensions\mongodb\TestCase;
 
-class MongoIdValidatorTest extends TestCase
+final class MongoIdValidatorTest extends TestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->mockApplication();
     }
 
-    public function testValidateValue()
+    public function testValidateValue(): void
     {
         $validator = new MongoIdValidator();
         $this->assertFalse($validator->validate('id'));
+        $this->assertFalse($validator->validate(42));
+        $this->assertFalse($validator->validate([]));
+        $this->assertFalse($validator->validate(null));
         $this->assertTrue($validator->validate(new ObjectID('4d3ed089fb60ab534684b7e9')));
         $this->assertTrue($validator->validate('4d3ed089fb60ab534684b7e9'));
     }
 
-    public function testValidateAttribute()
+    public function testValidateAttribute(): void
     {
         $model = new MongoIdTestModel();
         $validator = new MongoIdValidator(['attributes' => ['id']]);
-        $model->getValidators()->append($validator);
+        $validators = $model->getValidators();
+        self::assertInstanceOf(\ArrayObject::class, $validators);
+        $validators->append($validator);
 
         $model->id = 'id';
         $this->assertFalse($model->validate());
@@ -43,36 +52,44 @@ class MongoIdValidatorTest extends TestCase
         $this->assertTrue($model->validate());
     }
 
-    /**
-     * @depends testValidateAttribute
-     */
-    public function testConvertValue()
+    #[Depends('testValidateAttribute')]
+    public function testConvertValue(): void
     {
         $model = new MongoIdTestModel();
         $validator = new MongoIdValidator(['attributes' => ['id']]);
-        $model->getValidators()->append($validator);
+        $validators = $model->getValidators();
+        self::assertInstanceOf(\ArrayObject::class, $validators);
+        $validators->append($validator);
 
         $validator->forceFormat = null;
         $model->id = '4d3ed089fb60ab534684b7e9';
-        $model->validate();
-        $this->assertTrue(is_string($model->id));
+        self::assertTrue($model->validate());
+        self::assertSame('4d3ed089fb60ab534684b7e9', $model->getAttributes()['id']);
         $model->id = new ObjectID('4d3ed089fb60ab534684b7e9');
-        $model->validate();
-        $this->assertTrue($model->id instanceof ObjectID);
+        self::assertTrue($model->validate());
+        self::assertEquals(new ObjectID('4d3ed089fb60ab534684b7e9'), $model->getAttributes()['id']);
 
         $validator->forceFormat = 'object';
         $model->id = '4d3ed089fb60ab534684b7e9';
-        $model->validate();
-        $this->assertTrue($model->id instanceof ObjectID);
+        self::assertTrue($model->validate());
+        self::assertEquals(new ObjectID('4d3ed089fb60ab534684b7e9'), $model->getAttributes()['id']);
 
         $validator->forceFormat = 'string';
         $model->id = new ObjectID('4d3ed089fb60ab534684b7e9');
-        $model->validate();
-        $this->assertTrue(is_string($model->id));
+        self::assertTrue($model->validate());
+        self::assertSame('4d3ed089fb60ab534684b7e9', $model->getAttributes()['id']);
+    }
+
+    public function testUnknownOutputFormat(): void
+    {
+        $model = new MongoIdTestModel(['id' => new ObjectID()]);
+        $validator = new MongoIdValidator(['forceFormat' => 'invalid']);
+        $this->expectException(\yii\base\InvalidConfigException::class);
+        $validator->validateAttribute($model, 'id');
     }
 }
 
 class MongoIdTestModel extends Model
 {
-    public $id;
+    public string|ObjectID|null $id = null;
 }

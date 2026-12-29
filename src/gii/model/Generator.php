@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\gii\model;
 
 use Yii;
@@ -23,12 +25,19 @@ use yii\helpers\Inflector;
  */
 class Generator extends \yii\gii\Generator
 {
+    /** @var string */
     public $db = 'mongodb';
+    /** @var string */
     public $ns = 'app\models';
+    /** @var string */
     public $collectionName = '';
+    /** @var string */
     public $databaseName = '';
+    /** @var string|null */
     public $attributeList;
+    /** @var string */
     public $modelClass = '';
+    /** @var string */
     public $baseClass = 'yii\mongodb\ActiveRecord';
 
 
@@ -68,7 +77,7 @@ class Generator extends \yii\gii\Generator
             [['collectionName'], 'validateCollectionName'],
             [['attributeList'], 'match', 'pattern' => '/^(\w+\,[ ]*)*([\w]+)$/', 'message' => 'Attributes should contain only word characters, and should be separated by coma.'],
             [['modelClass'], 'validateModelClass', 'skipOnEmpty' => false],
-            [['baseClass'], 'validateClass', 'params' => ['extends' => ActiveRecord::className()]],
+            [['baseClass'], 'validateClass', 'params' => ['extends' => ActiveRecord::class]],
             [['enableI18N'], 'boolean'],
             [['messageCategory'], 'validateMessageCategory', 'skipOnEmpty' => false],
         ]);
@@ -91,6 +100,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * {@inheritdoc}
+     * @return array<string, string>
      */
     public function hints()
     {
@@ -111,6 +121,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * {@inheritdoc}
+     * @return array<string, \Closure>
      */
     public function autoCompleteData()
     {
@@ -128,6 +139,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * {@inheritdoc}
+     * @return string[]
      */
     public function requiredTemplates()
     {
@@ -136,6 +148,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * {@inheritdoc}
+     * @return string[]
      */
     public function stickyAttributes()
     {
@@ -157,7 +170,7 @@ class Generator extends \yii\gii\Generator
             $attributes = array_merge(['_id'], $customAttributes);
         }
 
-        $className = $this->generateClassName($collectionName);
+        $className = $this->modelClass ?: $this->generateClassName($collectionName);
         $params = [
             'collectionName' => $collectionName,
             'className' => $className,
@@ -175,8 +188,8 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Generates the attribute labels for the specified attributes list.
-     * @param array $attributes the list of attributes
-     * @return array the generated attribute labels (name => label)
+     * @param array<array-key, mixed> $attributes the list of attributes
+     * @return array<array-key, mixed> the generated attribute labels (name => label)
      */
     public function generateLabels($attributes)
     {
@@ -198,8 +211,8 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Generates validation rules for the specified collection.
-     * @param array $attributes the list of attributes
-     * @return array the generated validation rules
+     * @param array<array-key, mixed> $attributes the list of attributes
+     * @return array<array-key, mixed> the generated validation rules
      */
     public function generateRules($attributes)
     {
@@ -219,6 +232,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Validates the [[db]] attribute.
+     * @return void
      */
     public function validateDb()
     {
@@ -231,6 +245,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Validates the [[ns]] attribute.
+     * @return void
      */
     public function validateNamespace()
     {
@@ -243,6 +258,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Validates the [[modelClass]] attribute.
+     * @return void
      */
     public function validateModelClass()
     {
@@ -253,6 +269,7 @@ class Generator extends \yii\gii\Generator
 
     /**
      * Validates the [[collectionName]] attribute.
+     * @return void
      */
     public function validateCollectionName()
     {
@@ -272,14 +289,15 @@ class Generator extends \yii\gii\Generator
     protected function generateClassName($collectionName)
     {
         $className = preg_replace('/[^\\w]+/is', '_', $collectionName);
-        return Inflector::id2camel($className, '_');
+        return Inflector::id2camel($className ?? $collectionName, '_');
     }
 
     /**
-     * @return Connection the DB connection as specified by [[db]].
+     * @return Connection|null the DB connection as specified by [[db]].
      */
     protected function getDbConnection()
     {
-        return Yii::$app->get($this->db, false);
+        $db = Yii::$app->get($this->db, false);
+        return $db instanceof Connection ? $db : null;
     }
 }

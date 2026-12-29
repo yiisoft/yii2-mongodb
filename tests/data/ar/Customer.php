@@ -1,23 +1,33 @@
 <?php
 
+/**
+ * @link https://www.yiiframework.com/
+ * @copyright Copyright (c) 2008 Yii Software LLC
+ * @license https://www.yiiframework.com/license/
+ */
+
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\data\ar;
 
 use yiiunit\extensions\mongodb\data\ar\file\CustomerFile;
 
 /**
  * @property \MongoDB\BSON\ObjectID|string $_id
+ * @property-read CustomerOrder[] $orders
+ * @property-read CustomerFile|null $file
  * @property string $name
- * @property string $email
- * @property string $address
- * @property string $status
- * @property string $file_id
+ * @property \MongoDB\BSON\Regex|string $email
+ * @property \MongoDB\BSON\Binary|string|array<string, mixed> $address
+ * @property int $status
+ * @property \MongoDB\BSON\ObjectId|\MongoDB\BSON\Binary|string $file_id
  */
 class Customer extends ActiveRecord
 {
     /**
      * {@inheritdoc}
      */
-    public static function collectionName()
+    public static function collectionName(): string
     {
         return 'customer';
     }
@@ -25,7 +35,7 @@ class Customer extends ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributes()
+    public function attributes(): array
     {
         return [
             '_id',
@@ -40,24 +50,25 @@ class Customer extends ActiveRecord
     /**
      * @return \yii\mongodb\ActiveQuery
      */
-    public function getOrders()
+    public function getOrders(): \yii\mongodb\ActiveQuery
     {
-        return $this->hasMany(CustomerOrder::className(), ['customer_id' => '_id']);
+        $query = $this->hasMany(CustomerOrder::class, ['customer_id' => '_id']);
+        if (!$query instanceof \yii\mongodb\ActiveQuery) {
+            throw new \LogicException("Expected a MongoDB relation.");
+        }
+        return $query;
     }
 
-    /**
-     * @return \yii\mongodb\ActiveQuery
-     */
-    public function getFile()
+    public function getFile(): \yii\db\ActiveQueryInterface
     {
-        return $this->hasOne(CustomerFile::className(), ['_id' => 'file_id']);
+        return $this->hasOne(CustomerFile::class, ['_id' => 'file_id']);
     }
 
     /**
      * {@inheritdoc}
      * @return CustomerQuery
      */
-    public static function find()
+    public static function find(): CustomerQuery
     {
         return new CustomerQuery(get_called_class());
     }

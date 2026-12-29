@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * @link https://www.yiiframework.com/
+ * @copyright Copyright (c) 2008 Yii Software LLC
+ * @license https://www.yiiframework.com/license/
+ */
+
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\data\ar;
 
 /**
@@ -12,36 +20,39 @@ namespace yiiunit\extensions\mongodb\data\ar;
  */
 class Animal extends ActiveRecord
 {
-    public $does;
+    public ?string $does = null;
 
-    public static function collectionName()
+    public static function collectionName(): string
     {
         return 'test_animals';
     }
 
-    public function attributes()
+    public function attributes(): array
     {
         return ['_id', 'type'];
     }
 
-    public function init()
+    public function init(): void
     {
         parent::init();
         $this->type = get_called_class();
     }
 
-    public function getDoes()
+    public function getDoes(): ?string
     {
         return $this->does;
     }
 
     /**
-     * @param array $row
+     * @param array<array-key, mixed> $row
      * @return Animal
      */
-    public static function instantiate($row)
+    public static function instantiate($row): self
     {
         $class = $row['type'];
+        if (!is_a($class, self::class, true)) {
+            throw new \UnexpectedValueException('Invalid animal type.');
+        }
         return new $class();
     }
 }

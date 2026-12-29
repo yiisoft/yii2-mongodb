@@ -6,17 +6,19 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\file;
 
+use PHPUnit\Framework\Attributes\Group;
 use yiiunit\extensions\mongodb\data\ar\Customer;
 use yiiunit\extensions\mongodb\data\ar\file\CustomerFile;
 use yiiunit\extensions\mongodb\TestCase;
 
-/**
- * @group file
- */
-class ActiveRelationTest extends TestCase
+#[Group('file')]
+final class ActiveRelationTest extends TestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -25,6 +27,7 @@ class ActiveRelationTest extends TestCase
         $this->setUpTestRows();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection(Customer::collectionName());
@@ -35,7 +38,7 @@ class ActiveRelationTest extends TestCase
     /**
      * Sets up test rows.
      */
-    protected function setUpTestRows()
+    protected function setUpTestRows(): void
     {
         $fileCollection = $this->getConnection()->getFileCollection(CustomerFile::collectionName());
         $customers = [];
@@ -64,28 +67,29 @@ class ActiveRelationTest extends TestCase
 
     // Tests :
 
-    public function testFindLazy()
+    public function testFindLazy(): void
     {
-        /* @var $customer Customer */
         $customer = Customer::findOne(['status' => 2]);
+        self::assertNotNull($customer);
         $this->assertFalse($customer->isRelationPopulated('file'));
         $file = $customer->file;
         $this->assertTrue($customer->isRelationPopulated('file'));
-        $this->assertTrue($file instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $file);
         $this->assertEquals((string) $file->_id, (string) $customer->file_id);
         $this->assertEquals(1, count($customer->relatedRecords));
     }
 
-    public function testFindEager()
+    public function testFindEager(): void
     {
-        /* @var $customers Customer[] */
         $customers = Customer::find()->with('file')->all();
         $this->assertEquals(5, count($customers));
+        self::assertInstanceOf(Customer::class, $customers[0]);
+        self::assertInstanceOf(Customer::class, $customers[1]);
         $this->assertTrue($customers[0]->isRelationPopulated('file'));
         $this->assertTrue($customers[1]->isRelationPopulated('file'));
-        $this->assertTrue($customers[0]->file instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customers[0]->file);
         $this->assertEquals((string) $customers[0]->file->_id, (string) $customers[0]->file_id);
-        $this->assertTrue($customers[1]->file instanceof CustomerFile);
+        self::assertInstanceOf(CustomerFile::class, $customers[1]->file);
         $this->assertEquals((string) $customers[1]->file->_id, (string) $customers[1]->file_id);
     }
 }

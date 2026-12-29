@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use yii\base\InvalidConfigException;
@@ -28,12 +30,14 @@ use yii\test\BaseActiveFixture;
  */
 class ActiveFixture extends BaseActiveFixture
 {
+    use \yii\mongodb\ConnectionTrait;
+
     /**
      * @var Connection|string the DB connection object or the application component ID of the DB connection.
      */
     public $db = 'mongodb';
     /**
-     * @var string|array the collection name that this fixture is about. If this property is not set,
+     * @var string|array<array-key, mixed>|null the collection name that this fixture is about. If this property is not set,
      * the collection name will be determined via [[modelClass]].
      * @see Connection::getCollection()
      */
@@ -42,6 +46,7 @@ class ActiveFixture extends BaseActiveFixture
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function init()
     {
@@ -55,6 +60,7 @@ class ActiveFixture extends BaseActiveFixture
      * Loads the fixture data.
      * The default implementation will first reset the MongoDB collection and then populate it with the data
      * returned by [[getData()]].
+     * @return void
      */
     public function load()
     {
@@ -76,12 +82,12 @@ class ActiveFixture extends BaseActiveFixture
      */
     protected function getCollection()
     {
-        return $this->db->getCollection($this->getCollectionName());
+        return $this->mongoConnection()->getCollection($this->getCollectionName());
     }
 
     /**
      * Returns collection name used by this fixture.
-     * @return array|string related collection name
+     * @return array<array-key, mixed>|string related collection name
      */
     protected function getCollectionName()
     {
@@ -89,7 +95,7 @@ class ActiveFixture extends BaseActiveFixture
             return $this->collectionName;
         }
 
-        /* @var $modelClass ActiveRecord */
+        /** @var class-string<ActiveRecord> $modelClass */
         $modelClass = $this->modelClass;
         return $modelClass::collectionName();
     }
@@ -104,7 +110,7 @@ class ActiveFixture extends BaseActiveFixture
      *
      * If the data file does not exist, an empty array will be returned.
      *
-     * @return array the data rows to be inserted into the collection.
+     * @return array<array-key, mixed> the data rows to be inserted into the collection.
      */
     protected function getData()
     {
@@ -112,7 +118,7 @@ class ActiveFixture extends BaseActiveFixture
             $class = new \ReflectionClass($this);
 
             $collectionName = $this->getCollectionName();
-            $dataFile = dirname($class->getFileName()) . '/data/' . (is_array($collectionName) ? implode('.', $collectionName) : $collectionName) . '.php';
+            $dataFile = dirname($class->getFileName() ?: throw new InvalidConfigException("Fixture source file is unavailable.")) . '/data/' . (is_array($collectionName) ? implode('.', $collectionName) : $collectionName) . '.php';
 
             return is_file($dataFile) ? require($dataFile) : [];
         }
@@ -123,6 +129,7 @@ class ActiveFixture extends BaseActiveFixture
     /**
      * Removes all existing data from the specified collection and resets sequence number if any.
      * This method is called before populating fixture data into the collection associated with this fixture.
+     * @return void
      */
     protected function resetCollection()
     {

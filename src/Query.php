@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use yii\base\Component;
@@ -34,6 +36,7 @@ use yii\helpers\ArrayHelper;
  *
  * @property-read Collection $collection Collection instance.
  *
+ * @implements QueryInterface<\yii\mongodb\Connection>
  * @author Paul Klimov <klimov.paul@gmail.com>
  * @since 2.0
  */
@@ -42,20 +45,20 @@ class Query extends Component implements QueryInterface
     use QueryTrait;
 
     /**
-     * @var array the fields of the results to return. For example: `['name', 'group_id']`, `['name' => true, '_id' => false]`.
+     * @var array<array-key, mixed> the fields of the results to return. For example: `['name', 'group_id']`, `['name' => true, '_id' => false]`.
      * Unless directly excluded, the "_id" field is always returned. If not set, it means selecting all columns.
      * @see select()
      */
     public $select = [];
     /**
-     * @var string|array the collection to be selected from. If string considered as the name of the collection
+     * @var string|array<array-key, mixed> the collection to be selected from. If string considered as the name of the collection
      * inside the default database. If array - first element considered as the name of the database,
      * second - as name of collection inside that database
      * @see from()
      */
     public $from;
     /**
-     * @var array cursor options in format: optionKey => optionValue
+     * @var array<array-key, mixed>|null cursor options in format: optionKey => optionValue
      * @see \MongoDB\Driver\Cursor::addOption()
      * @see options()
      */
@@ -70,7 +73,7 @@ class Query extends Component implements QueryInterface
     public function getCollection($db = null)
     {
         if ($db === null) {
-            $db = Yii::$app->get('mongodb');
+            $db = Yii::$app->mongodb;
         }
 
         return $db->getCollection($this->from);
@@ -78,7 +81,7 @@ class Query extends Component implements QueryInterface
 
     /**
      * Sets the list of fields of the results to return.
-     * @param array $fields fields of the results to return.
+     * @param array<array-key, mixed> $fields fields of the results to return.
      * @return $this the query object itself.
      */
     public function select(array $fields)
@@ -90,7 +93,7 @@ class Query extends Component implements QueryInterface
 
     /**
      * Sets the collection to be selected from.
-     * @param string|array the collection to be selected from. If string considered as the name of the collection
+     * @param string|array<array-key, mixed> $collection the collection to be selected from. If string considered as the name of the collection
      * inside the default database. If array - first element considered as the name of the database,
      * second - as name of collection inside that database
      * @return $this the query object itself.
@@ -104,7 +107,7 @@ class Query extends Component implements QueryInterface
 
     /**
      * Sets the cursor options.
-     * @param array $options cursor options in format: optionName => optionValue
+     * @param array<array-key, mixed> $options cursor options in format: optionName => optionValue
      * @return $this the query object itself
      * @see addOptions()
      */
@@ -117,7 +120,7 @@ class Query extends Component implements QueryInterface
 
     /**
      * Adds additional cursor options.
-     * @param array $options cursor options in format: optionName => optionValue
+     * @param array<array-key, mixed> $options cursor options in format: optionName => optionValue
      * @return $this the query object itself
      * @see options()
      */
@@ -149,7 +152,7 @@ class Query extends Component implements QueryInterface
      * Note that when the value is empty, no comparison expression will be added to the search condition.
      *
      * @param string $name column name
-     * @param string $value column value
+     * @param string|null $value column value
      * @param string $defaultOperator Defaults to =, performing an exact match.
      * For example: use 'LIKE' or 'REGEX' for partial cq regex matching
      * @see Collection::buildCondition()
@@ -161,7 +164,7 @@ class Query extends Component implements QueryInterface
         $matches = [];
         if (preg_match('/^(<>|>=|>|<=|<|=)/', (string)$value, $matches)) {
             $op = $matches[1];
-            $value = substr($value, strlen($op));
+            $value = substr((string) $value, strlen($op));
         } else {
             $op = $defaultOperator;
         }
@@ -184,7 +187,7 @@ class Query extends Component implements QueryInterface
     /**
      * Builds the MongoDB cursor for this query.
      * @param Connection $db the MongoDB connection used to execute the query.
-     * @return \MongoDB\Driver\Cursor mongo cursor instance.
+     * @return \MongoDB\Driver\CursorInterface mongo cursor instance.
      */
     public function buildCursor($db = null)
     {
@@ -204,12 +207,12 @@ class Query extends Component implements QueryInterface
 
     /**
      * Fetches rows from the given Mongo cursor.
-     * @param \MongoDB\Driver\Cursor $cursor Mongo cursor instance to fetch data from.
+     * @param \MongoDB\Driver\CursorInterface $cursor Mongo cursor instance to fetch data from.
      * @param bool $all whether to fetch all rows or only first one.
      * @param string|callable $indexBy the column name or PHP callback,
      * by which the query results should be indexed by.
      * @throws Exception on failure.
-     * @return array|bool result.
+     * @return ($all is true ? array<array-key, mixed> : array<array-key, mixed>|false)
      */
     protected function fetchRows($cursor, $all = true, $indexBy = null)
     {
@@ -228,9 +231,9 @@ class Query extends Component implements QueryInterface
     }
 
     /**
-     * @param \MongoDB\Driver\Cursor $cursor Mongo cursor instance to fetch data from.
+     * @param \MongoDB\Driver\CursorInterface $cursor Mongo cursor instance to fetch data from.
      * @param bool $all whether to fetch all rows or only first one.
-     * @return array|bool result.
+     * @return ($all is true ? array<array-key, mixed> : array<array-key, mixed>|false)
      * @see Query::fetchRows()
      */
     protected function fetchRowsInternal($cursor, $all)
@@ -276,7 +279,7 @@ class Query extends Component implements QueryInterface
     public function batch($batchSize = 100, $db = null)
     {
         return Yii::createObject([
-            'class' => BatchQueryResult::className(),
+            'class' => BatchQueryResult::class,
             'query' => $this,
             'batchSize' => $batchSize,
             'db' => $db,
@@ -304,7 +307,7 @@ class Query extends Component implements QueryInterface
     public function each($batchSize = 100, $db = null)
     {
         return Yii::createObject([
-            'class' => BatchQueryResult::className(),
+            'class' => BatchQueryResult::class,
             'query' => $this,
             'batchSize' => $batchSize,
             'db' => $db,
@@ -316,7 +319,7 @@ class Query extends Component implements QueryInterface
      * Executes the query and returns all results as an array.
      * @param Connection $db the Mongo connection used to execute the query.
      * If this parameter is not given, the `mongodb` application component will be used.
-     * @return array the query results. If the query results in nothing, an empty array will be returned.
+     * @return array<array-key, mixed> the query results. If the query results in nothing, an empty array will be returned.
      */
     public function all($db = null)
     {
@@ -332,8 +335,8 @@ class Query extends Component implements QueryInterface
      * Converts the raw query results into the format as specified by this query.
      * This method is internally used to convert the data fetched from database
      * into the format as required by this query.
-     * @param array $rows the raw query result from database
-     * @return array the converted query result
+     * @param array<array-key, mixed> $rows the raw query result from database
+     * @return array<array-key, mixed> the converted query result
      */
     public function populate($rows)
     {
@@ -342,7 +345,10 @@ class Query extends Component implements QueryInterface
         }
         $result = [];
         foreach ($rows as $row) {
-            $result[ArrayHelper::getValue($row, $this->indexBy)] = $row;
+            $key = is_string($this->indexBy)
+                ? ArrayHelper::getValue($row, $this->indexBy)
+                : ($this->indexBy)($row);
+            $result[$key] = $row;
         }
         return $result;
     }
@@ -351,7 +357,7 @@ class Query extends Component implements QueryInterface
      * Executes the query and returns a single row of result.
      * @param Connection $db the Mongo connection used to execute the query.
      * If this parameter is not given, the `mongodb` application component will be used.
-     * @return array|false the first row (in terms of an array) of the query result. `false` is returned if the query
+     * @return array<array-key, mixed>|false the first row (in terms of an array) of the query result. `false` is returned if the query
      * results in nothing.
      */
     public function one($db = null)
@@ -370,7 +376,7 @@ class Query extends Component implements QueryInterface
      * `_id` is not selected explicitly.
      * @param Connection $db the MongoDB connection used to generate the query.
      * If this parameter is not given, the `mongodb` application component will be used.
-     * @return string|null|false the value of the first column in the first row of the query result.
+     * @return mixed the value of the first column in the first row of the query result.
      * `false` is returned if the query result is empty.
      * @since 2.1.2
      */
@@ -401,7 +407,7 @@ class Query extends Component implements QueryInterface
      * `_id` is not selected explicitly.
      * @param Connection $db the MongoDB connection used to generate the query.
      * If this parameter is not given, the `mongodb` application component will be used.
-     * @return array the first column of the query result. An empty array is returned if the query results in nothing.
+     * @return array<array-key, mixed> the first column of the query result. An empty array is returned if the query results in nothing.
      * @since 2.1.2
      */
     public function column($db = null)
@@ -445,10 +451,10 @@ class Query extends Component implements QueryInterface
 
     /**
      * Performs 'findAndModify' query and returns a single row of result.
-     * @param array $update update criteria
-     * @param array $options list of options in format: optionName => optionValue.
+     * @param array<array-key, mixed> $update update criteria
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue.
      * @param Connection $db the Mongo connection used to execute the query.
-     * @return array|null the original document, or the modified document when $options['new'] is set.
+     * @return array<array-key, mixed>|null the original document, or the modified document when $options['new'] is set.
      */
     public function modify($update, $options = [], $db = null)
     {
@@ -482,7 +488,7 @@ class Query extends Component implements QueryInterface
         }
         $this->prepare();
         $collection = $this->getCollection($db);
-        return $collection->count($this->where, $this->options);
+        return $collection->count($this->composeCondition(), $this->options ?? []);
     }
 
     /**
@@ -509,7 +515,7 @@ class Query extends Component implements QueryInterface
      * Make sure you properly quote column names in the expression.
      * @param Connection $db the Mongo connection used to execute the query.
      * If this parameter is not given, the `mongodb` application component will be used.
-     * @return int the sum of the specified column values
+     * @return int|float|null the sum of the specified column values
      */
     public function sum($q, $db = null)
     {
@@ -525,7 +531,7 @@ class Query extends Component implements QueryInterface
      * Make sure you properly quote column names in the expression.
      * @param Connection $db the Mongo connection used to execute the query.
      * If this parameter is not given, the `mongodb` application component will be used.
-     * @return int the average of the specified column values.
+     * @return int|float|null the average of the specified column values.
      */
     public function average($q, $db = null)
     {
@@ -541,7 +547,7 @@ class Query extends Component implements QueryInterface
      * Make sure you properly quote column names in the expression.
      * @param Connection $db the MongoDB connection used to execute the query.
      * If this parameter is not given, the `db` application component will be used.
-     * @return int the minimum of the specified column values.
+     * @return int|float|null the minimum of the specified column values.
      */
     public function min($q, $db = null)
     {
@@ -554,7 +560,7 @@ class Query extends Component implements QueryInterface
      * Make sure you properly quote column names in the expression.
      * @param Connection $db the MongoDB connection used to execute the query.
      * If this parameter is not given, the `mongodb` application component will be used.
-     * @return int the maximum of the specified column values.
+     * @return int|float|null the maximum of the specified column values.
      */
     public function max($q, $db = null)
     {
@@ -565,8 +571,8 @@ class Query extends Component implements QueryInterface
      * Performs the aggregation for the given column.
      * @param string $column column name.
      * @param string $operator aggregation operator.
-     * @param Connection $db the database connection used to execute the query.
-     * @return int aggregation result.
+     * @param Connection|null $db the database connection used to execute the query.
+     * @return int|float|null aggregation result.
      */
     protected function aggregate($column, $operator, $db)
     {
@@ -589,7 +595,7 @@ class Query extends Component implements QueryInterface
             ]
         ];
         $result = $collection->aggregate($pipelines);
-        if (array_key_exists(0, $result)) {
+        if (is_array($result) && array_key_exists(0, $result)) {
             return $result[0]['total'];
         }
         return null;
@@ -600,7 +606,7 @@ class Query extends Component implements QueryInterface
      * @param string $q column to use.
      * @param Connection $db the MongoDB connection used to execute the query.
      * If this parameter is not given, the `mongodb` application component will be used.
-     * @return array array of distinct values
+     * @return array<array-key, mixed> array of distinct values
      */
     public function distinct($q, $db = null)
     {
@@ -610,12 +616,7 @@ class Query extends Component implements QueryInterface
 
         $this->prepare();
         $collection = $this->getCollection($db);
-        if ($this->where !== null) {
-            $condition = $this->where;
-        } else {
-            $condition = [];
-        }
-        $result = $collection->distinct($q, $condition);
+        $result = $collection->distinct($q, $this->composeCondition());
         if ($result === false) {
             return [];
         }
@@ -624,12 +625,15 @@ class Query extends Component implements QueryInterface
 
     /**
      * Composes condition from raw [[where]] value.
-     * @return array conditions.
+     * @return array<array-key, mixed> conditions.
      */
     private function composeCondition()
     {
         if ($this->where === null) {
             return [];
+        }
+        if (!is_array($this->where)) {
+            throw new \yii\base\InvalidArgumentException('MongoDB conditions must be arrays.');
         }
         return $this->where;
     }

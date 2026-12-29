@@ -6,16 +6,19 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\file;
 
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Group;
 use MongoDB\BSON\ObjectID;
 use yiiunit\extensions\mongodb\TestCase;
 
-/**
- * @group file
- */
-class UploadTest extends TestCase
+#[Group('file')]
+final class UploadTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropFileCollection('fs');
@@ -24,7 +27,7 @@ class UploadTest extends TestCase
 
     // Tests :
 
-    public function testAddContent()
+    public function testAddContent(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -33,15 +36,13 @@ class UploadTest extends TestCase
             ->addContent('content line 2')
             ->complete();
 
-        $this->assertTrue($document['_id'] instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $document['_id']);
         $this->assertEquals(1, $collection->count());
         $this->assertEquals(1, $collection->getChunkCollection()->count());
     }
 
-    /**
-     * @depends testAddContent
-     */
-    public function testAddContentChunk()
+    #[Depends('testAddContent')]
+    public function testAddContentChunk(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -49,12 +50,12 @@ class UploadTest extends TestCase
         $upload->chunkSize = 10;
         $document = $upload->addContent('0123456789-tail')->complete();
 
-        $this->assertTrue($document['_id'] instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $document['_id']);
         $this->assertEquals(1, $collection->count());
         $this->assertEquals(2, $collection->getChunkCollection()->count());
     }
 
-    public function testAddStream()
+    public function testAddStream(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -62,17 +63,16 @@ class UploadTest extends TestCase
 
         $resource = fopen(__FILE__, 'r');
 
+        self::assertIsResource($resource);
         $document = $upload->addStream($resource)->complete();
 
-        $this->assertTrue($document['_id'] instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $document['_id']);
         $this->assertEquals(1, $collection->count());
         $this->assertEquals(1, $collection->getChunkCollection()->count());
     }
 
-    /**
-     * @depends testAddContent
-     */
-    public function testCancel()
+    #[Depends('testAddContent')]
+    public function testCancel(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -86,10 +86,9 @@ class UploadTest extends TestCase
 
     /**
      * @see https://github.com/yiisoft/yii2-mongodb/issues/179
-     *
-     * @depends testAddContent
      */
-    public function testCustomId()
+    #[Depends('testAddContent')]
+    public function testCustomId(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 

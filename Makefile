@@ -4,13 +4,13 @@ help:			## Display help information.
 start:			## Start services
 	docker compose up -d
 
-test:			## Run tests. Params: {{ v=8.1 }}.
+test:			## Run tests. Params: {{ v=8.3 }}.
 	PHP_VERSION=$(filter-out $@,$(v)) docker compose build --pull yii2-mongodb-php
 	PHP_VERSION=$(filter-out $@,$(v)) docker compose up -d
 	PHP_VERSION=$(filter-out $@,$(v)) docker compose exec yii2-mongodb-php sh -c "php -v && composer update && vendor/bin/phpunit --coverage-clover=coverage.xml"
 	make down
 
-build:			## Build an image from a docker-compose file. Params: {{ v=8.1 }}.
+build:			## Build an image from a docker-compose file. Params: {{ v=8.3 }}.
 	PHP_VERSION=$(filter-out $@,$(v)) docker compose up -d --build
 
 down:			## Stop and remove containers, networks
@@ -19,7 +19,7 @@ down:			## Stop and remove containers, networks
 sh:			## Enter the container with the application
 	docker exec -it yii2-mongodb-php-1 bash
 
-static-analysis:	## Run code static analyze. Params: {{ v=8.1 }}.
+static-analysis:	## Run code static analyze. Params: {{ v=8.3 }}.
 	make build v=$(filter-out $@,$(v))
 	PHP_VERSION=$(filter-out $@,$(v)) docker compose exec yii2-mongodb-php sh -c "php -v && composer update && vendor/bin/phpstan analyse --memory-limit 512M"
 	make down

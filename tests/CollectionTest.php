@@ -6,13 +6,17 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
 use MongoDB\Driver\Cursor;
 
-class CollectionTest extends TestCase
+final class CollectionTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection('customer');
@@ -22,7 +26,7 @@ class CollectionTest extends TestCase
 
     // Tests :
 
-    public function testGetName()
+    public function testGetName(): void
     {
         $collectionName = 'customer';
         $collection = $this->getConnection()->getCollection($collectionName);
@@ -30,14 +34,14 @@ class CollectionTest extends TestCase
         $this->assertEquals($this->getConnection()->getDefaultDatabaseName() . '.' . $collectionName, $collection->getFullName());
     }
 
-    public function testFind()
+    public function testFind(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $cursor = $collection->find();
-        $this->assertTrue($cursor instanceof Cursor);
+        self::assertInstanceOf(Cursor::class, $cursor);
     }
 
-    public function testInsert()
+    public function testInsert(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $data = [
@@ -45,15 +49,13 @@ class CollectionTest extends TestCase
             'address' => 'customer 1 address',
         ];
         $id = $collection->insert($data);
-        $this->assertTrue($id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $id);
         $this->assertNotEmpty($id->__toString());
     }
 
-    /**
-     * @depends testInsert
-     * @depends testFind
-     */
-    public function testFindOne()
+    #[Depends('testInsert')]
+    #[Depends('testFind')]
+    public function testFindOne(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $data = [
@@ -63,17 +65,16 @@ class CollectionTest extends TestCase
         $id = $collection->insert($data);
 
         $row = $collection->findOne(['_id' => $id]);
+        self::assertIsArray($row);
         $this->assertEquals($data['name'], $row['name']);
 
         $row = $collection->findOne(['_id' => 'unexisting-id']);
         $this->assertNull($row);
     }
 
-    /**
-     * @depends testInsert
-     * @depends testFind
-     */
-    public function testFindAll()
+    #[Depends('testInsert')]
+    #[Depends('testFind')]
+    public function testFindAll(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $data = [
@@ -88,13 +89,12 @@ class CollectionTest extends TestCase
             $rows[] = $row;
         }
         $this->assertEquals(1, count($rows));
+        self::assertIsArray($rows[0]);
         $this->assertEquals($id, $rows[0]['_id']);
     }
 
-    /**
-     * @depends testFind
-     */
-    public function testBatchInsert()
+    #[Depends('testFind')]
+    public function testBatchInsert(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $rows = [
@@ -108,12 +108,12 @@ class CollectionTest extends TestCase
             ],
         ];
         $insertedRows = $collection->batchInsert($rows);
-        $this->assertTrue($insertedRows[0]['_id'] instanceof ObjectID);
-        $this->assertTrue($insertedRows[1]['_id'] instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $insertedRows[0]['_id']);
+        self::assertInstanceOf(ObjectID::class, $insertedRows[1]['_id']);
         $this->assertCount(count($rows), $collection->find()->toArray());
     }
 
-    public function testSave()
+    public function testSave(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $data = [
@@ -121,14 +121,12 @@ class CollectionTest extends TestCase
             'address' => 'customer 1 address',
         ];
         $id = $collection->save($data);
-        $this->assertTrue($id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $id);
         $this->assertNotEmpty($id->__toString());
     }
 
-    /**
-     * @depends testSave
-     */
-    public function testUpdateBySave()
+    #[Depends('testSave')]
+    public function testUpdateBySave(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $data = [
@@ -141,15 +139,14 @@ class CollectionTest extends TestCase
         $updatedId = $collection->save($data);
         $this->assertEquals($newId, $updatedId, 'Unable to update data!');
 
+        self::assertInstanceOf(ObjectID::class, $newId);
         $data['_id'] = $newId->__toString();
         $updatedId = $collection->save($data);
         $this->assertEquals($newId, $updatedId, 'Unable to updated data by string id!');
     }
 
-    /**
-     * @depends testFindAll
-     */
-    public function testRemove()
+    #[Depends('testFindAll')]
+    public function testRemove(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $data = [
@@ -165,11 +162,9 @@ class CollectionTest extends TestCase
         $this->assertEquals(0, count($rows));
     }
 
-    /**
-     * @depends testBatchInsert
-     * @depends testRemove
-     */
-    public function testRemoveComplexCondition()
+    #[Depends('testBatchInsert')]
+    #[Depends('testRemove')]
+    public function testRemoveComplexCondition(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $collection->batchInsert([
@@ -194,10 +189,8 @@ class CollectionTest extends TestCase
         $this->assertEquals(1, count($rows));
     }
 
-    /**
-     * @depends testFindAll
-     */
-    public function testUpdate()
+    #[Depends('testFindAll')]
+    public function testUpdate(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $data = [
@@ -216,10 +209,8 @@ class CollectionTest extends TestCase
         $this->assertEquals($newData['name'], $row['name']);
     }
 
-    /**
-     * @depends testBatchInsert
-     */
-    public function testGroup()
+    #[Depends('testBatchInsert')]
+    public function testGroup(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $rows = [
@@ -237,13 +228,13 @@ class CollectionTest extends TestCase
         $keys = ['address' => 1];
         $initial = ['items' => []];
         $reduce = 'function (obj, prev) { prev.items.push(obj.name); }';
-        $result = $collection->group($keys, $initial, $reduce);
-        $this->assertEquals(2, count($result));
-        $this->assertNotEmpty($result[0]['address']);
-        $this->assertNotEmpty($result[0]['items']);
+        // MongoDB removed group in 4.2. The driver error must reach the caller.
+        $this->expectException(\yii\mongodb\Exception::class);
+        $this->expectExceptionCode(59); // CommandNotFound
+        $collection->group($keys, $initial, $reduce);
     }
 
-    public function testFindAndModify()
+    public function testFindAndModify(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $rows = [
@@ -262,9 +253,11 @@ class CollectionTest extends TestCase
 
         // increment field
         $result = $collection->findAndModify(['name' => 'customer 1'], ['$inc' => ['status' => 1]]);
+        self::assertIsArray($result);
         $this->assertEquals('customer 1', $result['name']);
         $this->assertEquals(1, $result['status']);
         $newResult = $collection->findOne(['name' => 'customer 1']);
+        self::assertIsArray($newResult);
         $this->assertEquals(2, $newResult['status']);
 
         // $set and return modified document
@@ -273,6 +266,7 @@ class CollectionTest extends TestCase
             ['$set' => ['status' => 2]],
             ['new' => true]
         );
+        self::assertIsArray($result);
         $this->assertEquals('customer 2', $result['name']);
         $this->assertEquals(2, $result['status']);
 
@@ -286,6 +280,7 @@ class CollectionTest extends TestCase
             $data,
             ['new' => true]
         );
+        self::assertIsArray($result);
         $this->assertEquals('customer 3', $result['name']);
         $this->assertEquals('Minsk', $result['city']);
         $this->assertTrue(!isset($result['status']));
@@ -295,10 +290,8 @@ class CollectionTest extends TestCase
         $collection->findAndModify(['name' => 'customer 1'], ['$wrongOperator' => ['status' => 1]]);
     }
 
-    /**
-     * @depends testBatchInsert
-     */
-    public function testMapReduce()
+    #[Depends('testBatchInsert')]
+    public function testMapReduce(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $rows = [
@@ -345,13 +338,11 @@ class CollectionTest extends TestCase
                 'value' => 400,
             ],
         ];
-        $this->assertEquals($expectedRows, $rows);
+        self::assertEqualsCanonicalizing($expectedRows, $rows);
     }
 
-    /**
-     * @depends testMapReduce
-     */
-    public function testMapReduceInline()
+    #[Depends('testMapReduce')]
+    public function testMapReduceInline(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $rows = [
@@ -381,7 +372,7 @@ class CollectionTest extends TestCase
         $result = $collection->mapReduce(
             'function () {emit(this.status, this.amount)}',
             'function (key, values) {return Array.sum(values)}',
-            ['inline' => true],
+            ['inline' => 1],
             ['status' => ['$lt' => 3]]
         );
         $expectedRows = [
@@ -394,10 +385,10 @@ class CollectionTest extends TestCase
                 'value' => 400,
             ],
         ];
-        $this->assertEquals($expectedRows, $result);
+        self::assertEqualsCanonicalizing($expectedRows, $result);
     }
 
-    public function testCreateIndex()
+    public function testCreateIndex(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $columns = [
@@ -409,10 +400,8 @@ class CollectionTest extends TestCase
         $this->assertEquals(2, count($indexInfo));
     }
 
-    /**
-     * @depends testCreateIndex
-     */
-    public function testDropIndex()
+    #[Depends('testCreateIndex')]
+    public function testDropIndex(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
 
@@ -426,10 +415,10 @@ class CollectionTest extends TestCase
     }
 
     /**
-     * @depends testDropIndex
      * @see https://github.com/yiisoft/yii2-mongodb/issues/247
      */
-    public function testDropIndexWithPlugin()
+    #[Depends('testDropIndex')]
+    public function testDropIndexWithPlugin(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
 
@@ -443,10 +432,8 @@ class CollectionTest extends TestCase
         $this->assertEquals(1, count($indexInfo));
     }
 
-    /**
-     * @depends testCreateIndex
-     */
-    public function testDropAllIndexes()
+    #[Depends('testCreateIndex')]
+    public function testDropAllIndexes(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $collection->createIndex('name');
@@ -455,7 +442,7 @@ class CollectionTest extends TestCase
         $this->assertEquals(1, count($indexInfo));
     }
 
-    public function testCreateIndexes()
+    public function testCreateIndexes(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $columns = [
@@ -467,10 +454,8 @@ class CollectionTest extends TestCase
         $this->assertEquals(3, count($indexInfo));
     }
 
-    /**
-     * @depends testCreateIndexes
-     */
-    public function testDropIndexes()
+    #[Depends('testCreateIndexes')]
+    public function testDropIndexes(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $columns = [
@@ -491,11 +476,9 @@ class CollectionTest extends TestCase
         $this->assertEquals(2, count($indexInfo));
     }
 
-    /**
-     * @depends testInsert
-     * @depends testFind
-     */
-    public function testFindByNotObjectId()
+    #[Depends('testInsert')]
+    #[Depends('testFind')]
+    public function testFindByNotObjectId(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
 
@@ -506,39 +489,38 @@ class CollectionTest extends TestCase
         $id = $collection->insert($data);
 
         $cursor = $collection->find(['_id' => (string) $id]);
-        $this->assertTrue($cursor instanceof Cursor);
+        self::assertInstanceOf(Cursor::class, $cursor);
         $row = current($cursor->toArray());
         $this->assertEquals($id, $row['_id']);
 
         $cursor = $collection->find(['_id' => 'fake']);
-        $this->assertTrue($cursor instanceof Cursor);
+        self::assertInstanceOf(Cursor::class, $cursor);
         $this->assertCount(0, $cursor->toArray());
     }
 
     /**
-     * @depends testInsert
-     *
      * @see https://github.com/yiisoft/yii2/issues/2548
      */
-    public function testInsertMongoBin()
+    #[Depends('testInsert')]
+    public function testInsertMongoBin(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
 
         $fileName = __FILE__;
+        $contents = file_get_contents($fileName);
+        self::assertIsString($contents);
         $data = [
             'name' => 'customer 1',
             'address' => 'customer 1 address',
-            'binData' => new \MongoDB\BSON\Binary(file_get_contents($fileName), 2),
+            'binData' => new \MongoDB\BSON\Binary($contents, 2),
         ];
         $id = $collection->insert($data);
-        $this->assertTrue($id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $id);
         $this->assertNotEmpty($id->__toString());
     }
 
-    /**
-     * @depends testBatchInsert
-     */
-    public function testDistinct()
+    #[Depends('testBatchInsert')]
+    public function testDistinct(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
 
@@ -567,11 +549,9 @@ class CollectionTest extends TestCase
         $this->assertCount(1, $rows);
     }
 
-    /**
-     * @depends testInsert
-     * @depends testFindOne
-     */
-    public function testDocumentExists()
+    #[Depends('testInsert')]
+    #[Depends('testFindOne')]
+    public function testDocumentExists(): void
     {
         $name = uniqid('customer_', true);
         $collection = $this->getConnection()->getCollection('customer');

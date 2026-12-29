@@ -6,12 +6,16 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
 
-class MigrationTest extends TestCase
+final class MigrationTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection('customer');
@@ -21,60 +25,60 @@ class MigrationTest extends TestCase
     /**
      * @return Migration migration instance.
      */
-    protected function createMigration()
+    protected function createMigration(): Migration
     {
         return new Migration(['db' => $this->getConnection()]);
     }
 
     // Tests :
 
-    public function testCollectionOperations()
+    public function testCollectionOperations(): void
     {
         $migration = $this->createMigration();
 
         $migration->createCollection('customer');
-        $this->assertNotEmpty($migration->db->getDatabase()->listCollections(['name' => 'customer']));
+        $this->assertNotEmpty($this->getConnection()->getDatabase()->listCollections(['name' => 'customer']));
 
         $migration->dropCollection('customer');
-        $this->assertEmpty($migration->db->getDatabase()->listCollections(['name' => 'customer']));
+        $this->assertEmpty($this->getConnection()->getDatabase()->listCollections(['name' => 'customer']));
     }
 
-    public function testIndexOperations()
+    public function testIndexOperations(): void
     {
         $migration = $this->createMigration();
 
         $migration->createIndexes('customer', [
             ['key' => 'name']
         ]);
-        $this->assertCount(2, $migration->db->getCollection('customer')->listIndexes());
+        $this->assertCount(2, $this->getConnection()->getCollection('customer')->listIndexes());
 
         $migration->dropIndexes('customer', '*');
-        $this->assertCount(1, $migration->db->getCollection('customer')->listIndexes());
+        $this->assertCount(1, $this->getConnection()->getCollection('customer')->listIndexes());
 
         $migration->createIndex('customer', ['name']);
-        $this->assertCount(2, $migration->db->getCollection('customer')->listIndexes());
+        $this->assertCount(2, $this->getConnection()->getCollection('customer')->listIndexes());
 
         $migration->dropIndex('customer', ['name']);
-        $this->assertCount(1, $migration->db->getCollection('customer')->listIndexes());
+        $this->assertCount(1, $this->getConnection()->getCollection('customer')->listIndexes());
 
         $migration->createIndex('customer', ['name']);
         $migration->dropAllIndexes('customer');
-        $this->assertCount(1, $migration->db->getCollection('customer')->listIndexes());
+        $this->assertCount(1, $this->getConnection()->getCollection('customer')->listIndexes());
     }
 
-    public function testDataOperations()
+    public function testDataOperations(): void
     {
         $migration = $this->createMigration();
 
         $id = $migration->insert('customer', ['name' => 'John Doe']);
-        $this->assertTrue($id instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $id);
 
         $migration->update('customer', ['_id' => $id], ['name' => 'new name']);
-        list($row) = $this->findAll($migration->db->getCollection('customer'));
+        list($row) = $this->findAll($this->getConnection()->getCollection('customer'));
         $this->assertEquals('new name', $row['name']);
 
         $migration->save('customer', ['_id' => $id, 'name' => 'save']);
-        list($row) = $this->findAll($migration->db->getCollection('customer'));
+        list($row) = $this->findAll($this->getConnection()->getCollection('customer'));
         $this->assertEquals('save', $row['name']);
 
         $rows = $migration->batchInsert('customer', [
@@ -86,10 +90,8 @@ class MigrationTest extends TestCase
         $this->assertEquals(3, $migration->remove('customer', []));
     }
 
-    /**
-     * @depends testCollectionOperations
-     */
-    public function testCommandOutput()
+    #[Depends('testCollectionOperations')]
+    public function testCommandOutput(): void
     {
         $migration = $this->createMigration();
 
@@ -102,6 +104,43 @@ class MigrationTest extends TestCase
         $migration->dropCollection('customer');
         $this->assertEmpty($migration->logs);
     }
+
+    public function testQualifiedCollectionOutput(): void
+    {
+        $migration = new class(['db' => $this->getConnection()]) extends \yii\mongodb\Migration {
+            public function up(): bool
+            {
+                $db = \yii\di\Instance::ensure($this->db, \yii\mongodb\Connection::class);
+                $this->createCollection([$db->getDefaultDatabaseName(), 'customer']);
+                return true;
+            }
+
+            public function down(): bool
+            {
+                $this->dropCollection('customer');
+                return true;
+            }
+        };
+        $migration->compact = false;
+        $database = $this->getConnection()->getDefaultDatabaseName();
+        $this->expectOutputRegex('/' . preg_quote($database, '/') . '\.customer.*done/s');
+        $migration->up();
+        self::assertSame(0, $this->getConnection()->getCollection('customer')->count());
+    }
+
+    public function testNestedMigrationLogging(): void
+    {
+        $db = $this->getConnection(false, false);
+        $migration = new Migration(['db' => $db, 'compact' => false]);
+        $db->on($db::EVENT_AFTER_OPEN, static function () use ($migration): void {
+            $migration->insert('customer', ['name' => 'bootstrap']);
+        });
+        $migration->insert('customer', ['name' => 'regular']);
+        self::assertSame(2, $db->getCollection('customer')->count());
+        self::assertCount(4, $migration->logs);
+        self::assertStringContainsString('done', $migration->logs[2]);
+        self::assertStringContainsString('done', $migration->logs[3]);
+    }
 }
 
 /**
@@ -110,31 +149,31 @@ class MigrationTest extends TestCase
 class Migration extends \yii\mongodb\Migration
 {
     /**
-     * @var array list of log messages
+     * @var array<array-key, mixed> list of log messages
      */
-    public $logs = [];
+    public array $logs = [];
 
 
     /**
      * {@inheritdoc}
      */
-    public function up()
+    public function up(): bool
     {
-        // blank
+        return true;
     }
 
     /**
      * {@inheritdoc}
      */
-    public function down()
+    public function down(): bool
     {
-        // blank
+        return true;
     }
 
     /**
      * {@inheritdoc}
      */
-    protected function log($string)
+    protected function log($string): void
     {
         $this->logs[] = $string;
     }

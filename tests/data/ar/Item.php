@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * @link https://www.yiiframework.com/
+ * @copyright Copyright (c) 2008 Yii Software LLC
+ * @license https://www.yiiframework.com/license/
+ */
+
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\data\ar;
 
 /**
@@ -9,12 +17,12 @@ namespace yiiunit\extensions\mongodb\data\ar;
  */
 class Item extends ActiveRecord
 {
-    public static function collectionName()
+    public static function collectionName(): string
     {
         return 'item';
     }
 
-    public function attributes()
+    public function attributes(): array
     {
         return [
             '_id',

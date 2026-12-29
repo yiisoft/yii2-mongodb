@@ -1,16 +1,24 @@
 <?php
 
 /**
+ * @link https://www.yiiframework.com/
+ * @copyright Copyright (c) 2008 Yii Software LLC
+ * @license https://www.yiiframework.com/license/
+ */
+
+declare(strict_types=1);
+
+/**
  * This is the template for generating the model class of a specified collection.
  */
 
-/* @var $this yii\web\View */
-/* @var $generator yii\mongodb\gii\model\Generator */
-/* @var $collectionName string full collection name */
-/* @var $attributes array list of attribute names */
-/* @var $className string class name */
-/* @var $labels string[] list of attribute labels (name => label) */
-/* @var $rules string[] list of validation rules */
+/** @var yii\web\View $this */
+/** @var yii\mongodb\gii\model\Generator $generator */
+/** @var string $collectionName full collection name */
+/** @var array $attributes list of attribute names */
+/** @var string $className class name */
+/** @var string[] $labels list of attribute labels (name => label) */
+/** @var string[] $rules list of validation rules */
 
 echo "<?php\n";
 ?>

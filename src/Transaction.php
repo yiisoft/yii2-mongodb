@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use Yii;
@@ -27,7 +29,7 @@ use Yii;
  *
  * @property-read bool $isActive Whether this transaction is active. Only an active transaction can
  * [[commit()]] or [[rollBack()]].
- * @property-read mixed $state
+ * @property-read string $state
  *
  * @author Abolfazl Ziaratban <abolfazl.ziaratban@gmail.com>
  */
@@ -39,15 +41,16 @@ class Transaction extends \yii\base\BaseObject
     public const STATE_COMMITTED = 'committed';
 
     /**
-     * @var MongoDB\Driver\Session class represents a client session and Commands, queries, and write operations may then be associated the session.
+     * @var ClientSession the session that owns this transaction.
      * @see https://www.php.net/manual/en/class.mongodb-driver-session.php
      */
     public $clientSession;
 
     /**
      * Set debug message if `enableLogging` property is enable in yii\mongodb\Connection
-     * @var string $message please see $this->yiiDebug()
-     * @var string $category please see $this->yiiDebug()
+     * @param string $message please see $this->yiiDebug()
+     * @param string $category please see $this->yiiDebug()
+     * @return void
      */
     protected function yiiDebug($message, $category = 'mongodb')
     {
@@ -58,8 +61,9 @@ class Transaction extends \yii\base\BaseObject
 
     /**
      * Begin profile if `enableProfiling` property is enable in yii\mongodb\Connection
-     * @var string $token please see $this->yiiBeginProfile()
-     * @var string $category please see $this->yiiBeginProfile()
+     * @param string $token please see $this->yiiBeginProfile()
+     * @param string $category please see $this->yiiBeginProfile()
+     * @return void
      */
     protected function yiiBeginProfile($token, $category = 'mongodb')
     {
@@ -70,8 +74,9 @@ class Transaction extends \yii\base\BaseObject
 
     /**
      * End profile if `enableProfiling` property is enable in yii\mongodb\Connection
-     * @var string $token please see $this->yiiEndProfile()
-     * @var string $category please see $this->yiiEndProfile()
+     * @param string $token please see $this->yiiEndProfile()
+     * @param string $category please see $this->yiiEndProfile()
+     * @return void
      */
     protected function yiiEndProfile($token, $category = 'mongodb')
     {
@@ -82,6 +87,7 @@ class Transaction extends \yii\base\BaseObject
 
     /**
      * Returns the transaction state.
+     * @return string
      */
     public function getState()
     {
@@ -101,10 +107,11 @@ class Transaction extends \yii\base\BaseObject
     /**
      * Start a transaction if session is not in transaction process.
      * @see https://www.php.net/manual/en/mongodb-driver-session.starttransaction.php
-     * @param array $transactionOptions Options can be passed as argument to this method.
+     * @param array<array-key, mixed> $transactionOptions Options can be passed as argument to this method.
      * Each element in this options array overrides the corresponding option from the "sessionOptions" option,
      * if set when starting the session with ClientSession::start().
      * @see https://www.php.net/manual/en/mongodb-driver-session.starttransaction.php#refsect1-mongodb-driver-session.starttransaction-parameters
+     * @return void
      */
     public function start($transactionOptions = [])
     {
@@ -122,6 +129,7 @@ class Transaction extends \yii\base\BaseObject
     /**
      * Commit a transaction.
      * @see https://www.php.net/manual/en/mongodb-driver-session.committransaction.php
+     * @return void
      */
     public function commit()
     {
@@ -135,6 +143,7 @@ class Transaction extends \yii\base\BaseObject
     /**
      * Rolls back a transaction.
      * @see https://www.php.net/manual/en/mongodb-driver-session.aborttransaction.php
+     * @return void
      */
     public function rollBack()
     {

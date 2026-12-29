@@ -6,20 +6,24 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\i18n;
 
+use PHPUnit\Framework\Attributes\Depends;
 use yii\i18n\I18N;
 use yii\mongodb\i18n\MongoDbMessageSource;
 use yiiunit\extensions\mongodb\TestCase;
 
-class MongoDbMessageSourceTest extends TestCase
+final class MongoDbMessageSourceTest extends TestCase
 {
     /**
      * @var I18N
      */
-    public $i18n;
+    public I18N $i18n;
 
 
+    #[\Override]
     protected function setUp(): void
     {
         $this->mockApplication();
@@ -28,6 +32,7 @@ class MongoDbMessageSourceTest extends TestCase
         $this->setupI18N();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection('message');
@@ -37,7 +42,7 @@ class MongoDbMessageSourceTest extends TestCase
     /**
      * Setup test rows.
      */
-    protected function setupTestRows()
+    protected function setupTestRows(): void
     {
         $db = $this->getConnection();
         $collection = $db->getCollection('message');
@@ -105,7 +110,7 @@ class MongoDbMessageSourceTest extends TestCase
     /**
      * Setup internal test [[I18N]] instance
      */
-    protected function setupI18N()
+    protected function setupI18N(): void
     {
         $this->i18n = new I18N([
             'translations' => [
@@ -119,7 +124,7 @@ class MongoDbMessageSourceTest extends TestCase
 
     // Tests :
 
-    public function testTranslate()
+    public function testTranslate(): void
     {
         $msg = 'The dog runs fast.';
 
@@ -136,12 +141,24 @@ class MongoDbMessageSourceTest extends TestCase
         $this->assertEquals('Hallo Welt!', $this->i18n->translate('test', 'Hello world!', [], 'de-DE'));
     }
 
-    /**
-     * @depends testTranslate
-     */
-    public function testTranslatePriority()
+    #[Depends('testTranslate')]
+    public function testTranslatePriority(): void
     {
         // Ensure fallback entry does not override main one:
         $this->assertEquals('Здравствуй Мир! (ru-RU)', $this->i18n->translate('test', 'Hello world!', [], 'ru-RU'));
+    }
+
+    public function testSharedTranslationCache(): void
+    {
+        $cache = new \yii\caching\ArrayCache();
+        $config = ['db' => $this->getConnection(), 'cache' => $cache, 'enableCaching' => true];
+        $collection = $this->getConnection()->getCollection('message');
+        $collection->insert(['category' => 'test', 'language' => 'de', 'messages' => ['Bye' => 'Tschüss']]);
+        $source = new MongoDbMessageSource($config);
+        self::assertSame('Tschüss', $source->translate('test', 'Bye', 'de'));
+        $collection->remove(['language' => 'de']);
+        self::assertSame('Tschüss', (new MongoDbMessageSource($config))->translate('test', 'Bye', 'de'));
+        $cache->flush();
+        self::assertFalse((new MongoDbMessageSource($config))->translate('test', 'Bye', 'de'));
     }
 }

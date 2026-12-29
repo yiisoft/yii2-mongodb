@@ -6,13 +6,16 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\Depends;
 use yii\mongodb\Query;
 
-class QueryTest extends TestCase
+final class QueryTest extends TestCase
 {
-    public function testSelect()
+    public function testSelect(): void
     {
         // default
         $query = new Query();
@@ -26,7 +29,7 @@ class QueryTest extends TestCase
         $this->assertEquals($select, $query->select);
     }
 
-    public function testFrom()
+    public function testFrom(): void
     {
         $query = new Query();
         $from = 'customer';
@@ -39,7 +42,7 @@ class QueryTest extends TestCase
         $this->assertEquals($from, $query->from);
     }
 
-    public function testWhere()
+    public function testWhere(): void
     {
         $query = new Query();
         $query->where(['name' => 'name1']);
@@ -71,7 +74,7 @@ class QueryTest extends TestCase
         );
     }
 
-    public function testFilterWhere()
+    public function testFilterWhere(): void
     {
         // should work with hash format
         $query = new Query();
@@ -89,7 +92,7 @@ class QueryTest extends TestCase
         $this->assertEquals(['id' => 0], $query->where);
     }
 
-    public function testOrder()
+    public function testOrder(): void
     {
         $query = new Query();
         $query->orderBy('team');
@@ -108,7 +111,7 @@ class QueryTest extends TestCase
         $this->assertEquals(['team' => SORT_ASC, 'company' => SORT_DESC, 'age' => SORT_ASC], $query->orderBy);
     }
 
-    public function testLimitOffset()
+    public function testLimitOffset(): void
     {
         $query = new Query();
         $query->limit(10)->offset(5);
@@ -116,7 +119,7 @@ class QueryTest extends TestCase
         $this->assertEquals(5, $query->offset);
     }
 
-    public function testOptions()
+    public function testOptions(): void
     {
         $query = new Query();
         $options = [
@@ -128,18 +131,17 @@ class QueryTest extends TestCase
 
         $newComment = 'new comment';
         $query->addOptions(['$comment' => $newComment]);
+        self::assertIsArray($query->options);
         $this->assertEquals($newComment, $query->options['$comment']);
     }
 
-    /**
-     * @depends testFilterWhere
-     */
-    public function testAndFilterCompare()
+    #[Depends('testFilterWhere')]
+    public function testAndFilterCompare(): void
     {
         $query = new Query();
 
         $result = $query->andFilterCompare('name', null);
-        $this->assertInstanceOf('yii\mongodb\Query', $result);
+        self::assertSame($query, $result);
         $this->assertNull($query->where);
 
         $query->andFilterCompare('name', '');

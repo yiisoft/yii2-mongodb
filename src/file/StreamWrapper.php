@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\file;
 
 use yii\base\InvalidConfigException;
@@ -48,7 +50,7 @@ use yii\mongodb\Connection;
  *
  * @see https://php.net/manual/en/function.stream-wrapper-register.php
  *
- * @property-read array $contextOptions Context options.
+ * @property-read array<array-key, mixed> $contextOptions Context options.
  *
  * @author Paul Klimov <klimov.paul@gmail.com>
  * @since 2.1
@@ -63,7 +65,7 @@ class StreamWrapper extends BaseObject
     public $context;
 
     /**
-     * @var array context options associated with [[context]].
+     * @var array<array-key, mixed> context options associated with [[context]].
      */
     private $_contextOptions;
     /**
@@ -75,15 +77,15 @@ class StreamWrapper extends BaseObject
      */
     private $_namespace;
     /**
-     * @var array query parameters passed for the stream.
+     * @var array<array-key, mixed> query parameters passed for the stream.
      */
     private $_queryParams = [];
     /**
-     * @var Upload file upload instance
+     * @var Upload|null file upload instance
      */
     private $_upload;
     /**
-     * @var Download file upload instance
+     * @var Download|null file upload instance
      */
     private $_download;
     /**
@@ -96,6 +98,7 @@ class StreamWrapper extends BaseObject
      * Registers this steam wrapper.
      * @param string $protocol name of the protocol to be used.
      * @param bool $force whether to register wrapper, even if protocol is already taken.
+     * @return void
      */
     public static function register($protocol = 'gridfs', $force = false)
     {
@@ -111,7 +114,7 @@ class StreamWrapper extends BaseObject
 
     /**
      * Returns options associated with [[context]].
-     * @return array context options.
+     * @return array<array-key, mixed> context options.
      */
     public function getContextOptions()
     {
@@ -124,14 +127,18 @@ class StreamWrapper extends BaseObject
     /**
      * Parses stream open path, initializes internal parameters.
      * @param string $path stream open path.
+     * @return void
      */
     private function parsePath($path)
     {
         $pathInfo = parse_url($path);
+        if (!isset($pathInfo['scheme'], $pathInfo['host'])) {
+            throw new InvalidConfigException('A GridFS URL requires a scheme and a host.');
+        }
 
         $this->_protocol = $pathInfo['scheme'];
         $this->_namespace = $pathInfo['host'];
-        parse_str($pathInfo['query'], $this->_queryParams);
+        parse_str($pathInfo['query'] ?? '', $this->_queryParams);
     }
 
     /**
@@ -145,7 +152,7 @@ class StreamWrapper extends BaseObject
         if (isset($contextOptions[$this->_protocol]['download'])) {
             $download = $contextOptions[$this->_protocol]['download'];
             if (!$download instanceof Download) {
-                throw new InvalidConfigException('"download" context option should be an instance of "' . Download::className() . '"');
+                throw new InvalidConfigException('"download" context option should be an instance of "' . Download::class . '"');
             }
             $this->_download = $download;
             return true;
@@ -175,7 +182,7 @@ class StreamWrapper extends BaseObject
         if (isset($contextOptions[$this->_protocol]['upload'])) {
             $upload = $contextOptions[$this->_protocol]['upload'];
             if (!$upload instanceof Upload) {
-                throw new InvalidConfigException('"upload" context option should be an instance of "' . Upload::className() . '"');
+                throw new InvalidConfigException('"upload" context option should be an instance of "' . Upload::class . '"');
             }
             $this->_upload = $upload;
             return true;
@@ -197,8 +204,8 @@ class StreamWrapper extends BaseObject
 
         if (isset($contextOptions[$this->_protocol]['collection'])) {
             $collection = $contextOptions[$this->_protocol]['collection'];
-            if ($collection instanceof Collection) {
-                throw new InvalidConfigException('"collection" context option should be an instance of "' . Collection::className() . '"');
+            if (!$collection instanceof Collection) {
+                throw new InvalidConfigException('"collection" context option should be an instance of "' . Collection::class . '"');
             }
 
             return $collection;
@@ -208,8 +215,8 @@ class StreamWrapper extends BaseObject
             ? $contextOptions[$this->_protocol]['db']
             : 'mongodb';
 
-        /* @var $connection Connection */
-        $connection = Instance::ensure($connection, Connection::className());
+        /** @var Connection $connection */
+        $connection = Instance::ensure($connection, Connection::class);
 
         list($databaseName, $collectionPrefix) = explode('.', $this->_namespace, 2);
         return $connection->getDatabase($databaseName)->getFileCollection($collectionPrefix);
@@ -218,7 +225,7 @@ class StreamWrapper extends BaseObject
     /**
      * Default template for file statistic data set.
      * @see stat()
-     * @return array statistic information.
+     * @return array<array-key, mixed> statistic information.
      */
     private function fileStatisticsTemplate()
     {
@@ -245,6 +252,7 @@ class StreamWrapper extends BaseObject
      * Closes a resource.
      * This method is called in response to `fclose()`.
      * @see fclose()
+     * @return void
      */
     public function stream_close()
     {
@@ -312,7 +320,7 @@ class StreamWrapper extends BaseObject
             return false;
         }
         $result = $this->_download->substr($this->_pointerOffset, $count);
-        $this->_pointerOffset += $count;
+        $this->_pointerOffset += $result === false ? 0 : strlen($result);
         return $result;
     }
 
@@ -321,7 +329,7 @@ class StreamWrapper extends BaseObject
      * This method is called in response to `fwrite()`.
      * @see fwrite()
      * @param string $data string to be stored into the underlying stream.
-     * @return int the number of bytes that were successfully stored.
+     * @return int|false the number of bytes that were successfully stored.
      */
     public function stream_write($data)
     {
@@ -349,7 +357,7 @@ class StreamWrapper extends BaseObject
      * Retrieve information about a file resource.
      * This method is called in response to `stat()`.
      * @see stat()
-     * @return array file statistic information.
+     * @return array<array-key, mixed> file statistic information.
      */
     public function stream_stat()
     {
@@ -381,6 +389,9 @@ class StreamWrapper extends BaseObject
      */
     public function stream_seek($offset, $whence = SEEK_SET)
     {
+        if ($this->_download === null) {
+            return false;
+        }
         switch ($whence) {
             case SEEK_SET:
                 if ($offset < $this->_download->getSize() && $offset >= 0) {

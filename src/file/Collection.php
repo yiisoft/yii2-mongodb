@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\file;
 
 use MongoDB\BSON\ObjectID;
@@ -39,11 +41,11 @@ class Collection extends \yii\mongodb\Collection
      */
     private $_prefix;
     /**
-     * @var \yii\mongodb\Collection file chunks MongoDB collection.
+     * @var \yii\mongodb\Collection|null file chunks MongoDB collection.
      */
     private $_chunkCollection;
     /**
-     * @var \yii\mongodb\Collection files MongoDB collection.
+     * @var \yii\mongodb\Collection|null files MongoDB collection.
      */
     private $_fileCollection;
     /**
@@ -62,6 +64,7 @@ class Collection extends \yii\mongodb\Collection
 
     /**
      * @param string $prefix prefix of this file collection.
+     * @return void
      */
     public function setPrefix($prefix)
     {
@@ -71,7 +74,7 @@ class Collection extends \yii\mongodb\Collection
 
     /**
      * Creates upload command.
-     * @param array $options upload options.
+     * @param array<array-key, mixed> $options upload options.
      * @return Upload file upload instance.
      * @since 2.1
      */
@@ -84,7 +87,7 @@ class Collection extends \yii\mongodb\Collection
 
     /**
      * Creates download command.
-     * @param array|ObjectID $document file document ot be downloaded.
+     * @param array<array-key, mixed>|ObjectID $document file document ot be downloaded.
      * @return Download file download instance.
      * @since 2.1
      */
@@ -177,6 +180,9 @@ class Collection extends \yii\mongodb\Collection
         $ids = [];
         $idsCount = 0;
         foreach ($cursor as $row) {
+            if (!is_array($row)) {
+                throw new \UnexpectedValueException('GridFS requires array documents.');
+            }
             $ids[] = $row['_id'];
             $idsCount++;
             if ($idsCount >= $batchSize) {
@@ -197,8 +203,8 @@ class Collection extends \yii\mongodb\Collection
      * Creates new file in GridFS collection from given local filesystem file.
      * Additional attributes can be added file document using $metadata.
      * @param string $filename name of the file to store.
-     * @param array $metadata other metadata fields to include in the file document.
-     * @param array $options list of options in format: optionName => optionValue
+     * @param array<array-key, mixed> $metadata other metadata fields to include in the file document.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue
      * @return mixed the "_id" of the saved file document. This will be a generated [[\MongoId]]
      * unless an "_id" was explicitly specified in the metadata.
      * @throws Exception on failure.
@@ -214,8 +220,8 @@ class Collection extends \yii\mongodb\Collection
      * Creates new file in GridFS collection with specified content.
      * Additional attributes can be added file document using $metadata.
      * @param string $bytes string of bytes to store.
-     * @param array $metadata other metadata fields to include in the file document.
-     * @param array $options list of options in format: optionName => optionValue
+     * @param array<array-key, mixed> $metadata other metadata fields to include in the file document.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue
      * @return mixed the "_id" of the saved file document. This will be a generated [[\MongoId]]
      * unless an "_id" was explicitly specified in the metadata.
      * @throws Exception on failure.
@@ -232,8 +238,8 @@ class Collection extends \yii\mongodb\Collection
      * Additional attributes can be added file document using $metadata.
      * @param string $name name of the uploaded file to store. This should correspond to
      * the file field's name attribute in the HTML form.
-     * @param array $metadata other metadata fields to include in the file document.
-     * @param array $options list of options in format: optionName => optionValue
+     * @param array<array-key, mixed> $metadata other metadata fields to include in the file document.
+     * @param array<array-key, mixed> $options list of options in format: optionName => optionValue
      * @return mixed the "_id" of the saved file document. This will be a generated [[\MongoId]]
      * unless an "_id" was explicitly specified in the metadata.
      * @throws Exception on failure.
@@ -297,6 +303,7 @@ class Collection extends \yii\mongodb\Collection
 
     /**
      * Ensures indexes at file collection.
+     * @return void
      */
     private function ensureFileIndexes()
     {
@@ -312,6 +319,7 @@ class Collection extends \yii\mongodb\Collection
 
     /**
      * Ensures indexes at chunk collection.
+     * @return void
      */
     private function ensureChunkIndexes()
     {

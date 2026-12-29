@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use yii\base\BaseObject;
@@ -100,7 +102,7 @@ class Database extends BaseObject
 
     /**
      * Creates MongoDB command associated with this database.
-     * @param array $document command document contents.
+     * @param array<array-key, mixed> $document command document contents.
      * @return Command command instance.
      * @since 2.1
      */
@@ -115,8 +117,8 @@ class Database extends BaseObject
      * this method makes sense only for the migration script or for the case
      * you need to create collection with the specific options.
      * @param string $name name of the collection
-     * @param array $options collection options in format: "name" => "value"
-     * @param array $execOptions -> goto Command::execute()
+     * @param array<array-key, mixed> $options collection options in format: "name" => "value"
+     * @param array<array-key, mixed> $execOptions -> goto Command::execute()
      * @return bool whether operation was successful.
      * @throws Exception on failure.
      */
@@ -128,7 +130,7 @@ class Database extends BaseObject
     /**
      * Drops specified collection.
      * @param string $name name of the collection
-     * @param array $execOptions -> goto Command::execute()
+     * @param array<array-key, mixed> $execOptions -> goto Command::execute()
      * @return bool whether operation was successful.
      * @since 2.1
      */
@@ -139,11 +141,12 @@ class Database extends BaseObject
 
     /**
      * Returns the list of available collections in this database.
-     * @param array $condition filter condition.
-     * @param array $options options list.
-     * @param array $execOptions -> goto Command::execute()
-     * @return array collections information.
+     * @param array<array-key, mixed> $condition filter condition.
+     * @param array<array-key, mixed> $options options list.
+     * @param array<array-key, mixed> $execOptions -> goto Command::execute()
+     * @return array<array-key, mixed> collections information.
      * @since 2.1.1
+     * @phpstan-impure
      */
     public function listCollections($condition = [], $options = [], $execOptions = [])
     {
@@ -153,6 +156,7 @@ class Database extends BaseObject
     /**
      * Clears internal collection lists.
      * This method can be used to break cycle references between [[Database]] and [[Collection]] instances.
+     * @return void
      */
     public function clearCollections()
     {

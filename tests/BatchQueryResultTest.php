@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
 use yii\mongodb\BatchQueryResult;
@@ -14,8 +16,9 @@ use yiiunit\extensions\mongodb\data\ar\ActiveRecord;
 use yiiunit\extensions\mongodb\data\ar\Customer;
 use yiiunit\extensions\mongodb\data\ar\CustomerOrder;
 
-class BatchQueryResultTest extends TestCase
+final class BatchQueryResultTest extends TestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -23,6 +26,7 @@ class BatchQueryResultTest extends TestCase
         $this->setUpTestRows();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection(Customer::collectionName());
@@ -33,7 +37,7 @@ class BatchQueryResultTest extends TestCase
     /**
      * Sets up test rows.
      */
-    protected function setUpTestRows()
+    protected function setUpTestRows(): void
     {
         $customers = [];
         for ($i = 1; $i <= 9; $i++) {
@@ -64,7 +68,7 @@ class BatchQueryResultTest extends TestCase
 
     // Tests :
 
-    public function testQuery()
+    public function testQuery(): void
     {
         $db = $this->getConnection();
 
@@ -72,7 +76,7 @@ class BatchQueryResultTest extends TestCase
         $query = new Query();
         $query->from('customer')->orderBy('id');
         $result = $query->batch(2, $db);
-        $this->assertTrue($result instanceof BatchQueryResult);
+        self::assertSame(BatchQueryResult::class, $result::class);
         $this->assertEquals(2, $result->batchSize);
         $this->assertTrue($result->query === $query);
 
@@ -155,7 +159,7 @@ class BatchQueryResultTest extends TestCase
         $this->assertEquals('address3', $allRows['name3']['address']);
     }
 
-    public function testActiveQuery()
+    public function testActiveQuery(): void
     {
         $db = $this->getConnection();
 

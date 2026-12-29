@@ -1,0 +1,48 @@
+---
+
+services:
+
+  php:
+    image: "yiisoftware/yii2-php:${PHP_VERSION:-8.3}-apache"
+    networks:
+      - yii2-mongodb
+    volumes:
+      - .:/app # Mount source-code for development
+    environment:
+      MONGODB_DSN: ${MONGODB_DSN:-mongodb://mongodb:27017/yii2test}
+      XDEBUG_MODE: ${XDEBUG_MODE:-coverage} # Setup "debug" to enable debugging
+      XDEBUG_CONFIG: "client_host=host.docker.internal"
+      XDEBUG_TRIGGER: ${XDEBUG_TRIGGER:-yes}
+    command: >
+      bash -c "
+      pecl channel-update pecl.php.net;
+      if ! php -r 'exit(phpversion(\"mongodb\") === \"2.6.0\" ? 0 : 1);' || ! php --ri mongodb | grep -q 'libmongoc crypto => enabled'; then
+        apt-get update && apt-get install -y --no-install-recommends libssl-dev || exit 1;
+        PHP_INI_SCAN_DIR= pecl install -f mongodb-2.6.0 || exit 1;
+      fi;
+      docker-php-ext-enable xdebug mongodb;
+      apache2-foreground"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  mongodb:
+    image: ${MONGODB_IMAGE:-mongo:4.4}
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    networks:
+      - yii2-mongodb
+    healthcheck:
+      test: |-
+        mongo --quiet --eval '
+          if (db.adminCommand({replSetGetStatus: 1}).code === 94) {
+            rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongodb:27017"}]});
+          }
+          quit(db.isMaster().ismaster ? 0 : 1)
+        '
+      interval: 2s
+      timeout: 5s
+      retries: 15
+networks:
+  yii2-mongodb:
+    driver: bridge
+    name: yii2-mongodb

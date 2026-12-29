@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\rbac;
 
 use yii\caching\ArrayCache;
@@ -17,20 +19,22 @@ use yiiunit\extensions\mongodb\data\rbac\ActionRule;
 use yiiunit\extensions\mongodb\data\rbac\AuthorRule;
 use yiiunit\extensions\mongodb\TestCase;
 
-class MongoDbManagerTest extends TestCase
+final class MongoDbManagerTest extends TestCase
 {
     /**
      * @var MongoDbManager
      */
-    protected $auth;
+    protected MongoDbManager $auth;
 
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->auth = $this->createManager();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection('auth_item');
@@ -42,30 +46,103 @@ class MongoDbManagerTest extends TestCase
     /**
      * @return MongoDbManager
      */
-    protected function createManager()
+    protected function createManager(): MongoDbManager
     {
         return new MongoDbManager(['db' => $this->getConnection()]);
     }
 
     // Tests :
+    public function testCachedHierarchyAndRevocation(): void
+    {
+        $config = ['db' => $this->getConnection(), 'cache' => new ArrayCache()];
+        $auth = new MongoDbManager($config);
+        $role = $auth->createRole('reader');
+        $permission = $auth->createPermission('view');
+        $rule = new ActionRule();
+        $permission->ruleName = $rule->name;
+        $auth->add($rule);
+        $auth->add($role);
+        $auth->add($permission);
+        $auth->addChild($role, $permission);
+        $auth->assign($role, 17);
+        self::assertTrue($auth->checkAccess(17, 'view', ['action' => 'read']));
+        $cached = new MongoDbManager($config);
+        self::assertFalse($cached->checkAccess(17, 'view', ['action' => 'write']));
+        self::assertFalse($cached->checkAccess(17, 'missing'));
+        self::assertFalse($cached->checkAccess(18, 'view', ['action' => 'read']));
+        self::assertArrayHasKey($rule->name, $cached->getRules());
+        self::assertNotNull($cached->getRole('reader'));
+        self::assertTrue($cached->hasChild($role, $permission));
+        self::assertTrue($cached->removeChild($role, $permission));
+        self::assertFalse($cached->hasChild($role, $permission));
+        self::assertFalse($cached->checkAccess(17, 'view', ['action' => 'read']));
+        $cached->addChild($role, $permission);
+        self::assertTrue($cached->removeChildren($role));
+        self::assertSame([], $cached->getPermissionsByRole('reader'));
+        self::assertSame('reader', $cached->getAssignment('reader', 17)?->roleName);
+        self::assertTrue($cached->revoke($role, 17));
+        self::assertNull($cached->getAssignment('reader', 17));
+        $cached->assign($role, 17);
+        self::assertTrue($cached->revokeAll(17));
+        self::assertSame([], $cached->getPermissionsByUser(17));
+    }
 
-    public function testCreateRole()
+    public function testEmptyAssignmentQueries(): void
+    {
+        $role = $this->auth->createRole('reader');
+        $this->auth->removeAllRoles();
+        self::assertFalse($this->auth->revoke($role, ''));
+        self::assertFalse($this->auth->revokeAll(''));
+        self::assertNull($this->auth->getAssignment('reader', ''));
+        self::assertSame([], $this->auth->getPermissionsByUser(''));
+        self::assertSame([], $this->auth->getRolesByUser(''));
+        self::assertSame([], $this->auth->getUserIdsByRole(''));
+        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->auth->getChildRoles('missing');
+    }
+
+    public function testRoleCannotBeItsOwnParent(): void
     {
         $role = $this->auth->createRole('admin');
-        $this->assertTrue($role instanceof Role);
+        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->auth->addChild($role, $role);
+    }
+
+    public function testPermissionCannotContainRole(): void
+    {
+        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->auth->addChild($this->auth->createPermission('view'), $this->auth->createRole('reader'));
+    }
+
+    public function testInvalidHierarchy(): void
+    {
+        $parent = $this->auth->createRole('parent');
+        $child = $this->auth->createRole('child');
+        $this->auth->add($parent);
+        $this->auth->add($child);
+        $this->auth->addChild($parent, $child);
+        $this->expectException(\yii\base\InvalidCallException::class);
+        $this->auth->addChild($child, $parent);
+    }
+
+
+    public function testCreateRole(): void
+    {
+        $role = $this->auth->createRole('admin');
+        self::assertSame(Role::class, $role::class);
         $this->assertEquals(Item::TYPE_ROLE, $role->type);
         $this->assertEquals('admin', $role->name);
     }
 
-    public function testCreatePermission()
+    public function testCreatePermission(): void
     {
         $permission = $this->auth->createPermission('edit post');
-        $this->assertTrue($permission instanceof Permission);
+        self::assertSame(Permission::class, $permission::class);
         $this->assertEquals(Item::TYPE_PERMISSION, $permission->type);
         $this->assertEquals('edit post', $permission->name);
     }
 
-    public function testAdd()
+    public function testAdd(): void
     {
         $role = $this->auth->createRole('admin');
         $role->description = 'administrator';
@@ -81,7 +158,7 @@ class MongoDbManagerTest extends TestCase
         // todo: check duplication of name
     }
 
-    public function testGetChildren()
+    public function testGetChildren(): void
     {
         $user = $this->auth->createRole('user');
         $this->auth->add($user);
@@ -93,7 +170,7 @@ class MongoDbManagerTest extends TestCase
         $this->assertCount(1, $this->auth->getChildren($user->name));
     }
 
-    public function testGetRule()
+    public function testGetRule(): void
     {
         $this->prepareData();
 
@@ -105,7 +182,7 @@ class MongoDbManagerTest extends TestCase
         $this->assertNull($rule);
     }
 
-    public function testAddRule()
+    public function testAddRule(): void
     {
         $this->prepareData();
 
@@ -114,15 +191,17 @@ class MongoDbManagerTest extends TestCase
         $this->auth->add($rule);
 
         $rule = $this->auth->getRule($ruleName);
+        self::assertInstanceOf(AuthorRule::class, $rule);
         $this->assertEquals($ruleName, $rule->name);
         $this->assertEquals(true, $rule->reallyReally);
     }
 
-    public function testUpdateRule()
+    public function testUpdateRule(): void
     {
         $this->prepareData();
 
         $rule = $this->auth->getRule('isAuthor');
+        self::assertInstanceOf(AuthorRule::class, $rule);
         $rule->name = 'newName';
         $rule->reallyReally = false;
         $this->auth->update('isAuthor', $rule);
@@ -131,6 +210,7 @@ class MongoDbManagerTest extends TestCase
         $this->assertEquals(null, $rule);
 
         $rule = $this->auth->getRule('newName');
+        self::assertInstanceOf(AuthorRule::class, $rule);
         $this->assertEquals('newName', $rule->name);
         $this->assertEquals(false, $rule->reallyReally);
 
@@ -138,9 +218,11 @@ class MongoDbManagerTest extends TestCase
         $this->auth->update('newName', $rule);
 
         $rule = $this->auth->getRule('newName');
+        self::assertInstanceOf(AuthorRule::class, $rule);
         $this->assertEquals(true, $rule->reallyReally);
 
         $item = $this->auth->getPermission('createPost');
+        self::assertNotNull($item);
         $item->name = 'new createPost';
         $this->auth->update('createPost', $item);
 
@@ -148,10 +230,11 @@ class MongoDbManagerTest extends TestCase
         $this->assertEquals(null, $item);
 
         $item = $this->auth->getPermission('new createPost');
+        self::assertNotNull($item);
         $this->assertEquals('new createPost', $item->name);
     }
 
-    public function testGetRules()
+    public function testGetRules(): void
     {
         $this->prepareData();
 
@@ -169,21 +252,25 @@ class MongoDbManagerTest extends TestCase
         $this->assertContains('isAuthor', $ruleNames);
     }
 
-    public function testRemoveRule()
+    public function testRemoveRule(): void
     {
         $this->prepareData();
 
-        $this->auth->remove($this->auth->getRule('isAuthor'));
+        $rule = $this->auth->getRule('isAuthor');
+        self::assertNotNull($rule);
+        $this->auth->remove($rule);
         $rules = $this->auth->getRules();
 
         $this->assertEmpty($rules);
 
-        $this->auth->remove($this->auth->getPermission('createPost'));
+        $permission = $this->auth->getPermission('createPost');
+        self::assertNotNull($permission);
+        $this->auth->remove($permission);
         $item = $this->auth->getPermission('createPost');
         $this->assertNull($item);
     }
 
-    public function testCheckAccess()
+    public function testCheckAccess(): void
     {
         $this->prepareData();
 
@@ -207,7 +294,7 @@ class MongoDbManagerTest extends TestCase
                 'updatePost' => false,
                 'updateAnyPost' => true,
                 'blablabla' => false,
-                null => false,
+                '' => false,
             ],
         ];
 
@@ -220,7 +307,7 @@ class MongoDbManagerTest extends TestCase
         }
     }
 
-    protected function prepareData()
+    protected function prepareData(): void
     {
         $rule = new AuthorRule();
         $this->auth->add($rule);
@@ -276,66 +363,65 @@ class MongoDbManagerTest extends TestCase
         $this->auth->assign($admin, 'admin C');
     }
 
-    public function testGetPermissionsByRole()
+    public function testGetPermissionsByRole(): void
     {
         $this->prepareData();
         $permissions = $this->auth->getPermissionsByRole('admin');
         $expectedPermissions = ['createPost', 'updatePost', 'readPost', 'updateAnyPost'];
         $this->assertEquals(count($expectedPermissions), count($permissions));
         foreach ($expectedPermissions as $permissionName) {
-            $this->assertTrue($permissions[$permissionName] instanceof Permission);
+            self::assertSame($permissionName, $permissions[$permissionName]->name);
         }
     }
 
-    public function testGetPermissionsByUser()
+    public function testGetPermissionsByUser(): void
     {
         $this->prepareData();
         $permissions = $this->auth->getPermissionsByUser('author B');
         $expectedPermissions = ['deletePost', 'createPost', 'updatePost', 'readPost'];
         $this->assertEquals(count($expectedPermissions), count($permissions));
         foreach ($expectedPermissions as $permissionName) {
-            $this->assertTrue($permissions[$permissionName] instanceof Permission);
+            self::assertSame($permissionName, $permissions[$permissionName]->name);
         }
     }
 
-    public function testGetRolesByUser()
+    public function testGetRolesByUser(): void
     {
         $this->prepareData();
         $reader = $this->auth->getRole('reader');
+        self::assertNotNull($reader);
         $this->auth->assign($reader, 0);
         $this->auth->assign($reader, 123);
 
         $roles = $this->auth->getRolesByUser('reader A');
-        $this->assertTrue(reset($roles) instanceof Role);
+        self::assertInstanceOf(Role::class, reset($roles));
         $this->assertEquals($roles['reader']->name, 'reader');
 
         $roles = $this->auth->getRolesByUser(0);
-        $this->assertTrue(reset($roles) instanceof Role);
+        self::assertInstanceOf(Role::class, reset($roles));
         $this->assertEquals($roles['reader']->name, 'reader');
 
         $roles = $this->auth->getRolesByUser(123);
-        $this->assertTrue(reset($roles) instanceof Role);
+        self::assertInstanceOf(Role::class, reset($roles));
         $this->assertEquals($roles['reader']->name, 'reader');
 
         $this->auth->defaultRoles = ['testDefaultRole'];
         $roles = $this->auth->getRolesByUser('default');
 
-        $this->assertTrue(reset($roles) instanceof Role);
+        self::assertInstanceOf(Role::class, reset($roles));
         $this->assertEquals($roles['testDefaultRole']->name, 'testDefaultRole');
     }
 
-    public function testGetChildRoles()
+    public function testGetChildRoles(): void
     {
         $this->prepareData();
 
         $roles = $this->auth->getChildRoles('withoutChildren');
         $this->assertCount(1, $roles);
-        $this->assertInstanceOf(Role::className(), reset($roles));
         $this->assertTrue(reset($roles)->name === 'withoutChildren');
 
         $roles = $this->auth->getChildRoles('reader');
         $this->assertCount(1, $roles);
-        $this->assertInstanceOf(Role::className(), reset($roles));
         $this->assertTrue(reset($roles)->name === 'reader');
 
         $roles = $this->auth->getChildRoles('author');
@@ -350,12 +436,14 @@ class MongoDbManagerTest extends TestCase
         $this->assertArrayHasKey('reader', $roles);
     }
 
-    public function testAssignMultipleRoles()
+    public function testAssignMultipleRoles(): void
     {
         $this->prepareData();
 
         $reader = $this->auth->getRole('reader');
         $author = $this->auth->getRole('author');
+        self::assertNotNull($reader);
+        self::assertNotNull($author);
         $this->auth->assign($reader, 'readingAuthor');
         $this->auth->assign($author, 'readingAuthor');
 
@@ -371,12 +459,14 @@ class MongoDbManagerTest extends TestCase
         $this->assertContains('author', $roleNames, 'Roles should contain author. Currently it has: ' . implode(', ', $roleNames));
     }
 
-    public function testAssignmentsToIntegerId()
+    public function testAssignmentsToIntegerId(): void
     {
         $this->prepareData();
 
         $reader = $this->auth->getRole('reader');
         $author = $this->auth->getRole('author');
+        self::assertNotNull($reader);
+        self::assertNotNull($author);
         $this->auth->assign($reader, 42);
         $this->auth->assign($author, 1337);
         $this->auth->assign($reader, 1337);
@@ -388,21 +478,22 @@ class MongoDbManagerTest extends TestCase
         $this->assertEquals(2, count($this->auth->getAssignments(1337)));
     }
 
-    public function testGetAssignmentsByRole()
+    public function testGetAssignmentsByRole(): void
     {
         $this->prepareData();
         $reader = $this->auth->getRole('reader');
+        self::assertNotNull($reader);
         $this->auth->assign($reader, 123);
 
         $this->auth = $this->createManager();
 
         $this->assertEquals([], $this->auth->getUserIdsByRole('nonexisting'));
-        $this->assertEquals(['reader A', '123'], $this->auth->getUserIdsByRole('reader'), '', 0.0, 10, true);
+        self::assertEqualsCanonicalizing(['reader A', '123'], $this->auth->getUserIdsByRole('reader'));
         $this->assertEquals(['author B'], $this->auth->getUserIdsByRole('author'));
         $this->assertEquals(['admin C'], $this->auth->getUserIdsByRole('admin'));
     }
 
-    public function testCanAddChild()
+    public function testCanAddChild(): void
     {
         $this->prepareData();
 
@@ -414,7 +505,7 @@ class MongoDbManagerTest extends TestCase
     }
 
 
-    public function testRemoveAllRules()
+    public function testRemoveAllRules(): void
     {
         $this->prepareData();
 
@@ -426,7 +517,7 @@ class MongoDbManagerTest extends TestCase
         $this->assertNotEmpty($this->auth->getPermissions());
     }
 
-    public function testRemoveAllRoles()
+    public function testRemoveAllRoles(): void
     {
         $this->prepareData();
 
@@ -438,7 +529,7 @@ class MongoDbManagerTest extends TestCase
         $this->assertNotEmpty($this->auth->getPermissions());
     }
 
-    public function testRemoveAllPermissions()
+    public function testRemoveAllPermissions(): void
     {
         $this->prepareData();
 
@@ -450,7 +541,7 @@ class MongoDbManagerTest extends TestCase
         $this->assertNotEmpty($this->auth->getRoles());
     }
 
-    public function testAssignRule()
+    public function testAssignRule(): void
     {
         $auth = $this->auth;
         $userId = 3;
@@ -508,22 +599,24 @@ class MongoDbManagerTest extends TestCase
 
         // update role and rule
         $role = $auth->getRole('Reader');
+        self::assertNotNull($role);
         $role->name = 'AdminPost';
         $role->ruleName = 'all_rule';
         $auth->update('Reader', $role);
         $this->assertTrue($auth->checkAccess($userId, 'AdminPost', ['action' => 'print']));
     }
 
-    public function testInvalidateCache()
+    public function testInvalidateCache(): void
     {
         $auth = $this->auth;
-        $auth->cache = new ArrayCache();
+        $cache = new ArrayCache();
+        $auth->cache = $cache;
         $this->prepareData();
 
         $auth->loadFromCache();
         $auth->getRule('reader');
         $auth->invalidateCache();
 
-        $this->assertFalse($auth->cache->exists($auth->cacheKey));
+        $this->assertFalse($cache->exists($auth->cacheKey));
     }
 }

@@ -6,23 +6,26 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\file;
 
+use PHPUnit\Framework\Attributes\Group;
 use yii\mongodb\file\Download;
 use yii\mongodb\file\Query;
 use yiiunit\extensions\mongodb\TestCase;
 
-/**
- * @group file
- */
-class QueryTest extends TestCase
+#[Group('file')]
+final class QueryTest extends TestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->setUpTestRows();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropFileCollection();
@@ -32,7 +35,7 @@ class QueryTest extends TestCase
     /**
      * Sets up test rows.
      */
-    protected function setUpTestRows()
+    protected function setUpTestRows(): void
     {
         $collection = $this->getConnection()->getFileCollection();
         for ($i = 1; $i <= 10; $i++) {
@@ -45,7 +48,7 @@ class QueryTest extends TestCase
 
     // Tests :
 
-    public function testAll()
+    public function testAll(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -53,16 +56,16 @@ class QueryTest extends TestCase
         $this->assertEquals(10, count($rows));
     }
 
-    public function testOne()
+    public function testOne(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
         $row = $query->from('fs')->one($connection);
         $this->assertTrue(is_array($row));
-        $this->assertTrue($row['file'] instanceof Download);
+        self::assertInstanceOf(Download::class, $row['file']);
     }
 
-    public function testDirectMatch()
+    public function testDirectMatch(): void
     {
         $connection = $this->getConnection();
         $query = new Query();

@@ -14,7 +14,7 @@ on:
       - ".github/PULL_REQUEST_TEMPLATE.md"
       - ".github/SECURITY.md"
       - ".gitignore"
-      - "docker-compose.yml"
+      - "compose.yml"
       - "LICENSE.md"
       - "README.md"
       - "CHANGELOG.md"
@@ -26,4 +26,6 @@ jobs:
   rector:
     uses: yiisoft/yii2-actions/.github/workflows/rector.yml@6f8dc7a0de4cbcc0fffb6a20881f32bba0e13f44 # master
     with:
+      extensions: mongodb-2.6.0
+      tools: pecl
       php-version: '["8.5"]'

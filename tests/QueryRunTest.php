@@ -6,19 +6,24 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
 use yii\mongodb\Query;
 
-class QueryRunTest extends TestCase
+final class QueryRunTest extends TestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->setUpTestRows();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection('customer');
@@ -28,7 +33,7 @@ class QueryRunTest extends TestCase
     /**
      * Sets up test rows.
      */
-    protected function setUpTestRows()
+    protected function setUpTestRows(): void
     {
         $collection = $this->getConnection()->getCollection('customer');
         $rows = [];
@@ -49,8 +54,16 @@ class QueryRunTest extends TestCase
     }
 
     // Tests :
+    public function testRangeBoundaries(): void
+    {
+        $query = (new Query())->from('customer')->select(['status'])->orderBy(['status' => SORT_ASC]);
+        $db = $this->getConnection();
+        self::assertSame([3, 4, 5], $query->where(['between', 'status', 3, 5])->column($db));
+        self::assertSame([1, 2, 6, 7, 8, 9, 10], $query->where(['not between', 'status', 3, 5])->column($db));
+    }
 
-    public function testAll()
+
+    public function testAll(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -58,7 +71,17 @@ class QueryRunTest extends TestCase
         $this->assertEquals(10, count($rows));
     }
 
-    public function testDirectMatch()
+    public function testNumericId(): void
+    {
+        $connection = $this->getConnection();
+        $connection->getCollection('customer')->insert(['_id' => 42]);
+        $query = (new Query())->from('customer');
+
+        self::assertSame(1, $query->where(['_id' => 42])->count('*', $connection));
+        self::assertSame(1, $query->where(['in', '_id', [42, 43]])->count('*', $connection));
+    }
+
+    public function testDirectMatch(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -69,7 +92,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name1', $rows[0]['name']);
     }
 
-    public function testIndexBy()
+    public function testIndexBy(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -80,7 +103,7 @@ class QueryRunTest extends TestCase
         $this->assertNotEmpty($rows['name1']);
     }
 
-    public function testInCondition()
+    public function testInCondition(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -94,7 +117,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name5', $rows[1]['name']);
     }
 
-    public function testNotInCondition()
+    public function testNotInCondition(): void
     {
         $connection = $this->getConnection();
 
@@ -111,10 +134,8 @@ class QueryRunTest extends TestCase
         $this->assertEquals(9, count($rows));
     }
 
-    /**
-     * @depends testInCondition
-     */
-    public function testCompositeInCondition()
+    #[Depends('testInCondition')]
+    public function testCompositeInCondition(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -134,7 +155,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name3', $rows[1]['name']);
     }
 
-    public function testOrCondition()
+    public function testOrCondition(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -147,7 +168,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('address5', $rows[1]['address']);
     }
 
-    public function testCombinedInAndCondition()
+    public function testCombinedInAndCondition(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -161,7 +182,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name1', $rows[0]['name']);
     }
 
-    public function testCombinedInLikeAndCondition()
+    public function testCombinedInLikeAndCondition(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -176,7 +197,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name10', $rows[0]['name']);
     }
 
-    public function testNestedCombinedInAndCondition()
+    public function testNestedCombinedInAndCondition(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -197,7 +218,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name6', $rows[1]['name']);
     }
 
-    public function testOrder()
+    public function testOrder(): void
     {
         $connection = $this->getConnection();
 
@@ -214,11 +235,12 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name10', $rows[0]['name']);
     }
 
-    public function testMatchPlainId()
+    public function testMatchPlainId(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
         $row = $query->from('customer')->one($connection);
+        self::assertIsArray($row);
         $query = new Query();
         $rows = $query->from('customer')
             ->where(['_id' => $row['_id']->__toString()])
@@ -226,7 +248,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals(1, count($rows));
     }
 
-    public function testRegex()
+    public function testRegex(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -238,7 +260,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name10', $rows[1]['name']);
     }
 
-    public function testLike()
+    public function testLike(): void
     {
         $connection = $this->getConnection();
 
@@ -257,7 +279,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals($rows, $rowsUppercase);
     }
 
-    public function testCompare()
+    public function testCompare(): void
     {
         $connection = $this->getConnection();
 
@@ -280,7 +302,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals(3, count($rows));
     }
 
-    public function testNot()
+    public function testNot(): void
     {
         $connection = $this->getConnection();
 
@@ -303,7 +325,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals(10, count($rows));
     }
 
-    public function testExists()
+    public function testExists(): void
     {
         $connection = $this->getConnection();
 
@@ -320,7 +342,7 @@ class QueryRunTest extends TestCase
         $this->assertFalse($exists);
     }
 
-    public function testModify()
+    public function testModify(): void
     {
         $connection = $this->getConnection();
 
@@ -331,6 +353,7 @@ class QueryRunTest extends TestCase
         $row = $query->from('customer')
             ->where(['name' => $searchName])
             ->modify(['$set' => ['name' => $newName]], ['new' => false], $connection);
+        self::assertIsArray($row);
         $this->assertEquals($searchName, $row['name']);
 
         $searchName = 'name7';
@@ -338,6 +361,7 @@ class QueryRunTest extends TestCase
         $row = $query->from('customer')
             ->where(['name' => $searchName])
             ->modify(['$set' => ['name' => $newName]], ['new' => true], $connection);
+        self::assertIsArray($row);
         $this->assertEquals($newName, $row['name']);
 
         $row = $query->from('customer')
@@ -349,10 +373,9 @@ class QueryRunTest extends TestCase
     /**
      * @see https://github.com/yiisoft/yii2/issues/4879
      * @see https://github.com/yiisoft/yii2-mongodb/issues/101
-     *
-     * @depends testInCondition
      */
-    public function testInConditionIgnoreKeys()
+    #[Depends('testInCondition')]
+    public function testInConditionIgnoreKeys(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -386,7 +409,7 @@ class QueryRunTest extends TestCase
     /**
      * @see https://github.com/yiisoft/yii2/issues/7010
      */
-    public function testSelect()
+    public function testSelect(): void
     {
         $connection = $this->getConnection();
         $query = new Query();
@@ -400,7 +423,7 @@ class QueryRunTest extends TestCase
         $this->assertArrayNotHasKey('_id', $row);
     }
 
-    public function testScalar()
+    public function testScalar(): void
     {
         $connection = $this->getConnection();
 
@@ -432,10 +455,10 @@ class QueryRunTest extends TestCase
             ->from('customer')
             ->limit(1)
             ->scalar($connection);
-        $this->assertTrue($result instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $result);
     }
 
-    public function testColumn()
+    public function testColumn(): void
     {
         $connection = $this->getConnection();
 
@@ -466,14 +489,12 @@ class QueryRunTest extends TestCase
             ->orderBy(['name' => SORT_ASC])
             ->limit(2)
             ->column($connection);
-        $this->assertTrue($result[0] instanceof ObjectID);
-        $this->assertTrue($result[1] instanceof ObjectID);
+        self::assertInstanceOf(ObjectID::class, $result[0]);
+        self::assertInstanceOf(ObjectID::class, $result[1]);
     }
 
-    /**
-     * @depends testColumn
-     */
-    public function testColumnIndexBy()
+    #[Depends('testColumn')]
+    public function testColumnIndexBy(): void
     {
         $connection = $this->getConnection();
 
@@ -504,7 +525,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals(['name1' => 'name1', 'name10' => 'name10'], $result);
     }
 
-    public function testEmulateExecution()
+    public function testEmulateExecution(): void
     {
         $query = new Query();
         if (!$query->hasMethod('emulateExecution')) {
@@ -593,11 +614,10 @@ class QueryRunTest extends TestCase
     }
 
     /**
-     * @depends testAll
-     *
      * @see https://github.com/yiisoft/yii2-mongodb/issues/205
      */
-    public function testOffsetLimit()
+    #[Depends('testAll')]
+    public function testOffsetLimit(): void
     {
         $db = $this->getConnection();
 
@@ -632,7 +652,7 @@ class QueryRunTest extends TestCase
         $this->assertEquals('name1', $rows[0]['name']);
     }
 
-    public function testDistinct()
+    public function testDistinct(): void
     {
         $db = $this->getConnection();
 
@@ -640,10 +660,10 @@ class QueryRunTest extends TestCase
             ->from('customer')
             ->distinct('group', $db);
 
-        $this->assertEquals(['even', 'odd'], $rows, '', 0.0, 10, true);
+        self::assertEqualsCanonicalizing(['even', 'odd'], $rows);
     }
 
-    public function testAggregationShortcuts()
+    public function testAggregationShortcuts(): void
     {
         $db = $this->getConnection();
 

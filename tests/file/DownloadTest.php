@@ -6,15 +6,17 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb\file;
 
+use PHPUnit\Framework\Attributes\Group;
 use yiiunit\extensions\mongodb\TestCase;
 
-/**
- * @group file
- */
-class DownloadTest extends TestCase
+#[Group('file')]
+final class DownloadTest extends TestCase
 {
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropFileCollection('fs');
@@ -23,7 +25,7 @@ class DownloadTest extends TestCase
 
     // Tests :
 
-    public function testToStream()
+    public function testToStream(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -32,13 +34,14 @@ class DownloadTest extends TestCase
 
         $download = $collection->createDownload($document);
         $stream = fopen('php://temp', 'w+');
+        self::assertIsResource($stream);
         $download->toStream($stream);
 
         rewind($stream);
         $this->assertEquals('test content', stream_get_contents($stream));
     }
 
-    public function testToFile()
+    public function testToFile(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 
@@ -53,7 +56,7 @@ class DownloadTest extends TestCase
         $this->assertEquals('test content', file_get_contents($fileName));
     }
 
-    public function testSubstr()
+    public function testSubstr(): void
     {
         $collection = $this->getConnection()->getFileCollection();
 

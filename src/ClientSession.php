@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb;
 
 use Yii;
@@ -34,7 +36,7 @@ class ClientSession extends \yii\base\BaseObject
      */
     public $db;
     /**
-     * @var MongoDB\Driver\Session class represents a client session and Commands,
+     * @var \MongoDB\Driver\Session class represents a client session and Commands,
      * queries, and write operations may then be associated the session.
      * @see https://www.php.net/manual/en/class.mongodb-driver-session.php
      */
@@ -48,7 +50,7 @@ class ClientSession extends \yii\base\BaseObject
 
     /**
      * Prepares options for some purposes
-     * @param array by reference
+     * @param array<array-key, mixed> $options by reference
      * convert string option to object
      * [
      * 'defaultTransactionOptions' => [
@@ -67,6 +69,7 @@ class ClientSession extends \yii\base\BaseObject
      * 'readPreference' => new \MongoDB\Driver\ReadPreference('primary'),
      * ],
      * ]
+     * @return void
      */
     public static function prepareOptions(&$options)
     {
@@ -119,17 +122,20 @@ class ClientSession extends \yii\base\BaseObject
      */
     public function getId()
     {
-        return $this->mongoSession->getLogicalSessionId()->id->jsonSerialize()['$binary'];
+        /** @var object{id: \MongoDB\BSON\Binary} $sessionId */
+        $sessionId = $this->mongoSession->getLogicalSessionId();
+        return $sessionId->id->jsonSerialize()['$binary'];
     }
 
     /**
      * Starts a new mongodb session in a connection.
      * @param Connection $db
-     * @param Array $sessionOptions Creates a ClientSession for the given options {@see https://www.php.net/manual/en/mongodb-driver-manager.startsession.php#refsect1-mongodb-driver-manager.startsession-parameters}
+     * @param array<string, mixed> $sessionOptions Creates a ClientSession for the given options {@see https://www.php.net/manual/en/mongodb-driver-manager.startsession.php#refsect1-mongodb-driver-manager.startsession-parameters}
      * @return ClientSession returns new session base on a session options for the given connection
      */
     public static function start($db, $sessionOptions = [])
     {
+        $db->open();
         self::prepareOptions($sessionOptions);
         if ($db->enableProfiling) {
             Yii::debug('Starting mongodb session ...', __METHOD__);
@@ -168,6 +174,7 @@ class ClientSession extends \yii\base\BaseObject
 
     /**
      * Ends the current session.
+     * @return void
      */
     public function end()
     {

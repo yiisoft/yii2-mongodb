@@ -1,8 +1,16 @@
 <?php
 
-/* @var $this yii\web\View */
-/* @var $form yii\widgets\ActiveForm */
-/* @var $generator yii\mongodb\gii\model\Generator */
+/**
+ * @link https://www.yiiframework.com/
+ * @copyright Copyright (c) 2008 Yii Software LLC
+ * @license https://www.yiiframework.com/license/
+ */
+
+declare(strict_types=1);
+
+/** @var yii\web\View $this */
+/** @var yii\widgets\ActiveForm $form */
+/** @var yii\mongodb\gii\model\Generator $generator */
 
 echo $form->field($generator, 'collectionName');
 echo $form->field($generator, 'databaseName');

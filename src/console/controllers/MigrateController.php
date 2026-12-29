@@ -6,12 +6,14 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\console\controllers;
 
-use Yii;
 use yii\console\controllers\BaseMigrateController;
 use yii\console\Exception;
 use yii\mongodb\Connection;
+use yii\mongodb\ConnectionTrait;
 use yii\mongodb\Query;
 use yii\helpers\ArrayHelper;
 
@@ -74,8 +76,10 @@ use yii\helpers\ArrayHelper;
  */
 class MigrateController extends BaseMigrateController
 {
+    use ConnectionTrait;
+
     /**
-     * @var string|array the name of the collection for keeping applied migration information.
+     * @var string|array<array-key, mixed> the name of the collection for keeping applied migration information.
      */
     public $migrationCollection = 'migration';
     /**
@@ -111,12 +115,7 @@ class MigrateController extends BaseMigrateController
     {
         if (parent::beforeAction($action)) {
             if ($action->id !== 'create') {
-                if (is_string($this->db)) {
-                    $this->db = Yii::$app->get($this->db);
-                }
-                if (!$this->db instanceof Connection) {
-                    throw new Exception("The 'db' option must refer to the application component ID of a MongoDB connection.");
-                }
+                $this->db = $this->mongoConnection();
             }
             return true;
         }
@@ -125,28 +124,19 @@ class MigrateController extends BaseMigrateController
 
     /**
      * Creates a new migration instance.
-     * @param string $class the migration class name
+     * @param class-string<\yii\mongodb\Migration> $class the migration class name
      * @return \yii\mongodb\Migration the migration instance
      */
     protected function createMigration($class)
     {
-        // since Yii 2.0.12 includeMigrationFile() exists, which replaced the code below
-        // remove this construct when composer requirement raises above 2.0.12
-        if (method_exists($this, 'includeMigrationFile')) {
-            $this->includeMigrationFile($class);
-        } else {
-            $class = trim($class, '\\');
-            if (strpos($class, '\\') === false) {
-                $file = $this->migrationPath . DIRECTORY_SEPARATOR . $class . '.php';
-                require_once($file);
-            }
-        }
+        $this->includeMigrationFile($class);
 
-        return new $class(['db' => $this->db, 'compact' => isset($this->compact) ? $this->compact : false]);
+        return new $class(['db' => $this->db, 'compact' => $this->compact]);
     }
 
     /**
      * {@inheritdoc}
+     * @return array<string, int>
      */
     protected function getMigrationHistory($limit)
     {
@@ -159,13 +149,13 @@ class MigrateController extends BaseMigrateController
 
         if (empty($this->migrationNamespaces)) {
             $query->limit($limit);
-            $rows = $query->all($this->db);
+            $rows = $query->all($this->mongoConnection());
             $history = ArrayHelper::map($rows, 'version', 'apply_time');
             unset($history[self::BASE_MIGRATION]);
             return $history;
         }
 
-        $rows = $query->all($this->db);
+        $rows = $query->all($this->mongoConnection());
 
         $history = [];
         foreach ($rows as $key => $row) {
@@ -201,10 +191,11 @@ class MigrateController extends BaseMigrateController
 
     // Temporary inspection suppression
     // phpcs:disable Squiz.NamingConventions.ValidVariableName.PrivateNoUnderscore
-    private $baseMigrationEnsured = false;
+    private bool $baseMigrationEnsured = false;
 
     /**
      * Ensures migration history contains at least base migration entry.
+     * @return void
      */
     protected function ensureBaseMigrationHistory()
     {
@@ -214,7 +205,7 @@ class MigrateController extends BaseMigrateController
                 ->from($this->migrationCollection)
                 ->andWhere(['version' => self::BASE_MIGRATION])
                 ->limit(1)
-                ->one($this->db);
+                ->one($this->mongoConnection());
             if (empty($row)) {
                 $this->addMigrationHistory(self::BASE_MIGRATION);
             }
@@ -224,10 +215,11 @@ class MigrateController extends BaseMigrateController
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     protected function addMigrationHistory($version)
     {
-        $this->db->getCollection($this->migrationCollection)->insert([
+        $this->mongoConnection()->getCollection($this->migrationCollection)->insert([
             'version' => $version,
             'apply_time' => time(),
         ]);
@@ -235,10 +227,11 @@ class MigrateController extends BaseMigrateController
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     protected function removeMigrationHistory($version)
     {
-        $this->db->getCollection($this->migrationCollection)->remove([
+        $this->mongoConnection()->getCollection($this->migrationCollection)->remove([
             'version' => $version,
         ]);
     }
@@ -246,10 +239,11 @@ class MigrateController extends BaseMigrateController
     /**
      * {@inheritdoc}
      * @since 2.1.5
+     * @return void
      */
     protected function truncateDatabase()
     {
-        $collections = $this->db->getDatabase()->createCommand()->listCollections();
+        $collections = $this->mongoConnection()->getDatabase()->createCommand()->listCollections();
 
         foreach ($collections as $collection) {
             if (in_array($collection['name'], ['system.roles', 'system.users', 'system.indexes'])) {
@@ -261,13 +255,13 @@ class MigrateController extends BaseMigrateController
 
             if (in_array($collection['name'], ['system.profile', 'system.js'])) {
                 // dropping of system collection is unlikely to be permitted, attempt to clear them out instead
-                $this->db->getDatabase()->createCommand()->delete($collection['name'], []);
+                $this->mongoConnection()->getDatabase()->createCommand()->delete($collection['name'], []);
                 $this->stdout("System collection {$collection['name']} truncated.\n");
                 continue;
             }
 
-            $this->db->getDatabase()->createCommand()->dropIndexes($collection['name'], '*');
-            $this->db->getDatabase()->dropCollection($collection['name']);
+            $this->mongoConnection()->getDatabase()->createCommand()->dropIndexes($collection['name'], '*');
+            $this->mongoConnection()->getDatabase()->dropCollection($collection['name']);
             $this->stdout("Collection {$collection['name']} dropped.\n");
         }
     }

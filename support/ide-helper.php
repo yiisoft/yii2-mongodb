@@ -3,7 +3,7 @@
 declare(strict_types = 1);
 
 use yii\BaseYii;
-use yii\redis\Connection;
+use yii\mongodb\Connection;
 
 class Yii extends BaseYii
 {
@@ -14,7 +14,7 @@ class Yii extends BaseYii
 }
 
 /**
- * @property-read Connection $redis
+ * @property-read Connection $mongodb
  */
 abstract class BaseApplication extends yii\base\Application
 {

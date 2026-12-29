@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\rbac;
 
 use Yii;
@@ -39,14 +41,16 @@ use yii\rbac\Rule;
  */
 class MongoDbManager extends BaseManager
 {
+    use \yii\mongodb\ConnectionTrait;
+
     /**
-     * @var Connection|array|string the MongoDB connection object or the application component ID of the MongoDB connection.
+     * @var Connection|array<array-key, mixed>|string the MongoDB connection object or the application component ID of the MongoDB connection.
      * After the MongoDbManager object is created, if you want to change this property, you should only assign it
      * with a MongoDB connection object.
      */
     public $db = 'mongodb';
     /**
-     * @var Cache|array|string the cache used to improve RBAC performance. This can be one of the following:
+     * @var Cache|array<array-key, mixed>|string the cache used to improve RBAC performance. This can be one of the following:
      *
      * - an application component ID (e.g. `cache`)
      * - a configuration array
@@ -69,24 +73,24 @@ class MongoDbManager extends BaseManager
      */
     public $cacheKey = 'rbac';
     /**
-     * @var string|array the name of the collection storing authorization items. Defaults to "auth_item".
+     * @var string|array<array-key, mixed> the name of the collection storing authorization items. Defaults to "auth_item".
      */
     public $itemCollection = 'auth_item';
     /**
-     * @var string|array the name of the collection storing authorization item assignments. Defaults to "auth_assignment".
+     * @var string|array<array-key, mixed> the name of the collection storing authorization item assignments. Defaults to "auth_assignment".
      */
     public $assignmentCollection = 'auth_assignment';
     /**
-     * @var string|array the name of the collection storing rules. Defaults to "auth_rule".
+     * @var string|array<array-key, mixed> the name of the collection storing rules. Defaults to "auth_rule".
      */
     public $ruleCollection = 'auth_rule';
 
     /**
-     * @var Item[] all auth items (name => Item)
+     * @var Item[]|null all auth items (name => Item)
      */
     protected $items;
     /**
-     * @var Rule[] all auth rules (name => Rule)
+     * @var Rule[]|null all auth rules (name => Rule)
      */
     protected $rules;
 
@@ -94,18 +98,20 @@ class MongoDbManager extends BaseManager
     /**
      * Initializes the application component.
      * This method overrides the parent implementation by establishing the MongoDB connection.
+     * @return void
      */
     public function init()
     {
         parent::init();
-        $this->db = Instance::ensure($this->db, Connection::className());
+        $this->db = Instance::ensure($this->db, Connection::class);
         if ($this->cache !== null) {
-            $this->cache = Instance::ensure($this->cache, Cache::className());
+            $this->cache = Instance::ensure($this->cache, Cache::class);
         }
     }
 
     /**
      * {@inheritdoc}
+     * @param array<string, mixed> $params
      */
     public function checkAccess($userId, $permissionName, $params = [])
     {
@@ -122,7 +128,7 @@ class MongoDbManager extends BaseManager
      * @param string|int $user the user ID. This should can be either an integer or a string representing
      * the unique identifier of a user. See [[\yii\web\User::id]].
      * @param string $itemName the name of the operation that need access check
-     * @param array $params name-value pairs that would be passed to rules associated
+     * @param array<array-key, mixed> $params name-value pairs that would be passed to rules associated
      * with the tasks and roles assigned to the user. A param with name 'user' is added to this array,
      * which holds the value of `$userId`.
      * @param Assignment[] $assignments the assignments to the specified user
@@ -163,7 +169,7 @@ class MongoDbManager extends BaseManager
      * @param string|int $user the user ID. This should can be either an integer or a string representing
      * the unique identifier of a user. See [[\yii\web\User::id]].
      * @param string $itemName the name of the operation that need access check
-     * @param array $params name-value pairs that would be passed to rules associated
+     * @param array<array-key, mixed> $params name-value pairs that would be passed to rules associated
      * with the tasks and roles assigned to the user. A param with name 'user' is added to this array,
      * which holds the value of `$userId`.
      * @param Assignment[] $assignments the assignments to the specified user
@@ -211,7 +217,7 @@ class MongoDbManager extends BaseManager
 
         $row = (new Query())->from($this->itemCollection)
             ->where(['name' => $name])
-            ->one($this->db);
+            ->one($this->mongoConnection());
 
         if ($row === false) {
             return null;
@@ -230,7 +236,7 @@ class MongoDbManager extends BaseManager
             ->where(['type' => $type]);
 
         $items = [];
-        foreach ($query->all($this->db) as $row) {
+        foreach ($query->all($this->mongoConnection()) as $row) {
             $items[$row['name']] = $this->populateItem($row);
         }
 
@@ -250,7 +256,7 @@ class MongoDbManager extends BaseManager
             $item->updatedAt = $time;
         }
 
-        $this->db->getCollection($this->itemCollection)
+        $this->mongoConnection()->getCollection($this->itemCollection)
             ->insert([
                 'name' => $item->name,
                 'type' => $item->type,
@@ -278,7 +284,7 @@ class MongoDbManager extends BaseManager
         if ($rule->updatedAt === null) {
             $rule->updatedAt = $time;
         }
-        $this->db->getCollection($this->ruleCollection)
+        $this->mongoConnection()->getCollection($this->ruleCollection)
             ->insert([
                 'name' => $rule->name,
                 'data' => serialize($rule),
@@ -296,13 +302,13 @@ class MongoDbManager extends BaseManager
      */
     protected function removeItem($item)
     {
-        $this->db->getCollection($this->assignmentCollection)
+        $this->mongoConnection()->getCollection($this->assignmentCollection)
             ->remove(['item_name' => $item->name]);
 
-        $this->db->getCollection($this->itemCollection)
+        $this->mongoConnection()->getCollection($this->itemCollection)
             ->remove(['name' => $item->name]);
 
-        $this->db->getCollection($this->itemCollection)
+        $this->mongoConnection()->getCollection($this->itemCollection)
             ->update(
                 [
                     'parents' => [
@@ -331,10 +337,10 @@ class MongoDbManager extends BaseManager
      */
     protected function removeRule($rule)
     {
-        $this->db->getCollection($this->itemCollection)
+        $this->mongoConnection()->getCollection($this->itemCollection)
             ->update(['rule_name' => $rule->name], ['rule_name' => null]);
 
-        $this->db->getCollection($this->ruleCollection)
+        $this->mongoConnection()->getCollection($this->ruleCollection)
             ->remove(['name' => $rule->name]);
 
         $this->invalidateCache();
@@ -348,10 +354,10 @@ class MongoDbManager extends BaseManager
     protected function updateItem($name, $item)
     {
         if ($item->name !== $name) {
-            $this->db->getCollection($this->assignmentCollection)
+            $this->mongoConnection()->getCollection($this->assignmentCollection)
                 ->update(['item_name' => $name], ['item_name' => $item->name]);
 
-            $this->db->getCollection($this->itemCollection)
+            $this->mongoConnection()->getCollection($this->itemCollection)
                 ->update(
                     [
                         'parents' => [
@@ -370,7 +376,7 @@ class MongoDbManager extends BaseManager
                     ]
                 );
 
-            $this->db->getCollection($this->itemCollection)
+            $this->mongoConnection()->getCollection($this->itemCollection)
                 ->update(
                     [
                         'parents' => [
@@ -390,7 +396,7 @@ class MongoDbManager extends BaseManager
 
         $item->updatedAt = time();
 
-        $this->db->getCollection($this->itemCollection)
+        $this->mongoConnection()->getCollection($this->itemCollection)
             ->update(
                 [
                     'name' => $name,
@@ -415,13 +421,13 @@ class MongoDbManager extends BaseManager
     protected function updateRule($name, $rule)
     {
         if ($rule->name !== $name) {
-            $this->db->getCollection($this->itemCollection)
+            $this->mongoConnection()->getCollection($this->itemCollection)
                 ->update(['rule_name' => $name], ['rule_name' => $rule->name]);
         }
 
         $rule->updatedAt = time();
 
-        $this->db->getCollection($this->ruleCollection)
+        $this->mongoConnection()->getCollection($this->ruleCollection)
             ->update(
                 [
                     'name' => $name,
@@ -440,6 +446,7 @@ class MongoDbManager extends BaseManager
 
     /**
      * {@inheritdoc}
+     * @param int|string|null $userId
      */
     public function getRolesByUser($userId)
     {
@@ -453,7 +460,7 @@ class MongoDbManager extends BaseManager
             ->select(['item_name'])
             ->from($this->assignmentCollection)
             ->where(['user_id' => (string) $userId])
-            ->all($this->db);
+            ->all($this->mongoConnection());
 
         if (empty($rows)) {
             return $roles;
@@ -466,8 +473,10 @@ class MongoDbManager extends BaseManager
             ->where(['name' => $itemNames])
             ->andWhere(['type' => Item::TYPE_ROLE]);
 
-        foreach ($query->all($this->db) as $row) {
-            $roles[$row['name']] = $this->populateItem($row);
+        foreach ($query->all($this->mongoConnection()) as $row) {
+            /** @var Role $role The query selects only TYPE_ROLE records. */
+            $role = $this->populateItem($row);
+            $roles[$row['name']] = $role;
         }
 
         return $roles;
@@ -490,7 +499,7 @@ class MongoDbManager extends BaseManager
 
         $roles = [$roleName => $role];
 
-        $roles += array_filter($this->getRoles(), function (Role $roleItem) use ($result) {
+        $roles += array_filter($this->getRoles(), function (\yii\rbac\Role $roleItem) use ($result) {
             return array_key_exists($roleItem->name, $result);
         });
 
@@ -516,8 +525,10 @@ class MongoDbManager extends BaseManager
                 'name' => array_keys($result),
             ]);
         $permissions = [];
-        foreach ($query->all($this->db) as $row) {
-            $permissions[$row['name']] = $this->populateItem($row);
+        foreach ($query->all($this->mongoConnection()) as $row) {
+            /** @var Permission $permission The query selects only TYPE_PERMISSION records. */
+            $permission = $this->populateItem($row);
+            $permissions[$row['name']] = $permission;
         }
         return $permissions;
     }
@@ -537,7 +548,7 @@ class MongoDbManager extends BaseManager
             ->select(['item_name'])
             ->from($this->assignmentCollection)
             ->where(['user_id' => (string) $userId])
-            ->all($this->db);
+            ->all($this->mongoConnection());
 
         if (empty($rows)) {
             return [];
@@ -561,8 +572,10 @@ class MongoDbManager extends BaseManager
             ]);
 
         $permissions = [];
-        foreach ($query->all($this->db) as $row) {
-            $permissions[$row['name']] = $this->populateItem($row);
+        foreach ($query->all($this->mongoConnection()) as $row) {
+            /** @var Permission $permission The query selects only TYPE_PERMISSION records. */
+            $permission = $this->populateItem($row);
+            $permissions[$row['name']] = $permission;
         }
         return $permissions;
     }
@@ -579,7 +592,7 @@ class MongoDbManager extends BaseManager
         $row = (new Query())->select(['data'])
             ->from($this->ruleCollection)
             ->where(['name' => $name])
-            ->one($this->db);
+            ->one($this->mongoConnection());
         return $row === false ? null : unserialize($row['data']);
     }
 
@@ -595,7 +608,7 @@ class MongoDbManager extends BaseManager
         $query = (new Query())->from($this->ruleCollection);
 
         $rules = [];
-        foreach ($query->all($this->db) as $row) {
+        foreach ($query->all($this->mongoConnection()) as $row) {
             $rules[$row['name']] = unserialize($row['data']);
         }
 
@@ -619,7 +632,7 @@ class MongoDbManager extends BaseManager
             throw new InvalidParamException("Cannot add '{$parent->name}' as a child of itself.");
         }
 
-        if ($parent instanceof Permission && $child instanceof Role) {
+        if ($parent->type === Item::TYPE_PERMISSION && $child->type === Item::TYPE_ROLE) {
             throw new InvalidParamException('Cannot add a role as a child of a permission.');
         }
 
@@ -627,7 +640,7 @@ class MongoDbManager extends BaseManager
             throw new InvalidCallException("Cannot add '{$child->name}' as a child of '{$parent->name}'. A loop has been detected.");
         }
 
-        $result = $this->db->getCollection($this->itemCollection)
+        $result = $this->mongoConnection()->getCollection($this->itemCollection)
             ->update(
                 [
                     'name' => $child->name,
@@ -652,7 +665,7 @@ class MongoDbManager extends BaseManager
      */
     public function removeChild($parent, $child)
     {
-        $result = $this->db->getCollection($this->itemCollection)
+        $result = $this->mongoConnection()->getCollection($this->itemCollection)
             ->update(
                 [
                     'name' => $child->name,
@@ -679,7 +692,7 @@ class MongoDbManager extends BaseManager
      */
     public function removeChildren($parent)
     {
-        $result = $this->db->getCollection($this->itemCollection)
+        $result = $this->mongoConnection()->getCollection($this->itemCollection)
             ->update(
                 [],
                 [
@@ -714,7 +727,7 @@ class MongoDbManager extends BaseManager
                     '$in' => [$parent->name]
                 ]
             ])
-            ->one($this->db) !== false;
+            ->one($this->mongoConnection()) !== false;
     }
 
     /**
@@ -731,7 +744,7 @@ class MongoDbManager extends BaseManager
             ]);
 
         $children = [];
-        foreach ($query->all($this->db) as $row) {
+        foreach ($query->all($this->mongoConnection()) as $row) {
             $children[$row['name']] = $this->populateItem($row);
         }
 
@@ -749,7 +762,7 @@ class MongoDbManager extends BaseManager
             'createdAt' => time(),
         ]);
 
-        $this->db->getCollection($this->assignmentCollection)
+        $this->mongoConnection()->getCollection($this->assignmentCollection)
             ->insert([
                 'user_id' => $assignment->userId,
                 'item_name' => $assignment->roleName,
@@ -768,7 +781,7 @@ class MongoDbManager extends BaseManager
             return false;
         }
 
-        return $this->db->getCollection($this->assignmentCollection)
+        return $this->mongoConnection()->getCollection($this->assignmentCollection)
             ->remove(['user_id' => (string) $userId, 'item_name' => $role->name]) > 0;
     }
 
@@ -781,7 +794,7 @@ class MongoDbManager extends BaseManager
             return false;
         }
 
-        return $this->db->getCollection($this->assignmentCollection)
+        return $this->mongoConnection()->getCollection($this->assignmentCollection)
             ->remove(['user_id' => (string) $userId]) > 0;
     }
 
@@ -796,7 +809,7 @@ class MongoDbManager extends BaseManager
 
         $row = (new Query())->from($this->assignmentCollection)
             ->where(['user_id' => (string) $userId, 'item_name' => $roleName])
-            ->one($this->db);
+            ->one($this->mongoConnection());
 
         if ($row === false) {
             return null;
@@ -823,7 +836,7 @@ class MongoDbManager extends BaseManager
             ->where(['user_id' => (string) $userId]);
 
         $assignments = [];
-        foreach ($query->all($this->db) as $row) {
+        foreach ($query->all($this->mongoConnection()) as $row) {
             $assignments[$row['item_name']] = new Assignment([
                 'userId' => $row['user_id'],
                 'roleName' => $row['item_name'],
@@ -836,6 +849,7 @@ class MongoDbManager extends BaseManager
 
     /**
      * {@inheritdoc}
+     * @return array<array-key, int|string>
      */
     public function getUserIdsByRole($roleName)
     {
@@ -846,24 +860,26 @@ class MongoDbManager extends BaseManager
         $rows = (new Query())->select(['user_id'])
             ->from($this->assignmentCollection)
             ->where(['item_name' => $roleName])
-            ->all($this->db);
+            ->all($this->mongoConnection());
 
         return ArrayHelper::getColumn($rows, 'user_id');
     }
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function removeAll()
     {
         $this->removeAllAssignments();
-        $this->db->getCollection($this->itemCollection)->remove();
-        $this->db->getCollection($this->ruleCollection)->remove();
+        $this->mongoConnection()->getCollection($this->itemCollection)->remove();
+        $this->mongoConnection()->getCollection($this->ruleCollection)->remove();
         $this->invalidateCache();
     }
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function removeAllPermissions()
     {
@@ -872,6 +888,7 @@ class MongoDbManager extends BaseManager
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function removeAllRoles()
     {
@@ -880,32 +897,35 @@ class MongoDbManager extends BaseManager
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function removeAllRules()
     {
-        $this->db->getCollection($this->itemCollection)
+        $this->mongoConnection()->getCollection($this->itemCollection)
             ->update([], ['rule_name' => null]);
 
-        $this->db->getCollection($this->ruleCollection)->remove();
+        $this->mongoConnection()->getCollection($this->ruleCollection)->remove();
 
         $this->invalidateCache();
     }
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function removeAllAssignments()
     {
-        $this->db->getCollection($this->assignmentCollection)->remove();
+        $this->mongoConnection()->getCollection($this->assignmentCollection)->remove();
     }
 
     /**
      * Invalidates RBAC related cache
+     * @return void
      */
     public function invalidateCache()
     {
         if ($this->cache !== null) {
-            $this->cache->delete($this->cacheKey);
+            Instance::ensure($this->cache, Cache::class)->delete($this->cacheKey);
             $this->items = null;
             $this->rules = null;
         }
@@ -913,12 +933,12 @@ class MongoDbManager extends BaseManager
 
     /**
      * Populates an auth item with the data fetched from collection
-     * @param array $row the data from the auth item collection
-     * @return Item the populated auth item instance (either Role or Permission)
+     * @param array<array-key, mixed> $row the data from the auth item collection
+     * @return Permission|Role the populated auth item instance (either Role or Permission)
      */
     protected function populateItem($row)
     {
-        $class = $row['type'] == Item::TYPE_PERMISSION ? Permission::className() : Role::className();
+        $class = $row['type'] == Item::TYPE_PERMISSION ? Permission::class : Role::class;
 
         if (!isset($row['data']) || ($data = @unserialize($row['data'])) === false) {
             $data = null;
@@ -939,6 +959,7 @@ class MongoDbManager extends BaseManager
     /**
      * Removes all auth items of the specified type.
      * @param int $type the auth item type (either Item::TYPE_PERMISSION or Item::TYPE_ROLE)
+     * @return void
      */
     protected function removeAllItems($type)
     {
@@ -946,20 +967,20 @@ class MongoDbManager extends BaseManager
             ->select(['name'])
             ->from($this->itemCollection)
             ->where(['type' => $type])
-            ->all($this->db);
+            ->all($this->mongoConnection());
         if (empty($rows)) {
             return;
         }
 
         $names = ArrayHelper::getColumn($rows, 'name');
 
-        $this->db->getCollection($this->assignmentCollection)
+        $this->mongoConnection()->getCollection($this->assignmentCollection)
             ->remove(['item_name' => $names]);
 
-        $this->db->getCollection($this->itemCollection)
+        $this->mongoConnection()->getCollection($this->itemCollection)
             ->remove(['type' => $type]);
 
-        $this->db->getCollection($this->itemCollection)
+        $this->mongoConnection()->getCollection($this->itemCollection)
             ->update(
                 [],
                 [
@@ -979,6 +1000,7 @@ class MongoDbManager extends BaseManager
 
     /**
      * Loads data from cache
+     * @return void
      */
     public function loadFromCache()
     {
@@ -986,7 +1008,7 @@ class MongoDbManager extends BaseManager
             return;
         }
 
-        $data = $this->cache->get($this->cacheKey);
+        $data = Instance::ensure($this->cache, Cache::class)->get($this->cacheKey);
         if (is_array($data) && isset($data[0], $data[1])) {
             list($this->items, $this->rules) = $data;
             return;
@@ -994,22 +1016,22 @@ class MongoDbManager extends BaseManager
 
         $query = (new Query())->from($this->itemCollection);
         $this->items = [];
-        foreach ($query->all($this->db) as $row) {
+        foreach ($query->all($this->mongoConnection()) as $row) {
             $this->items[$row['name']] = $this->populateItem($row);
         }
 
         $query = (new Query())->from($this->ruleCollection);
         $this->rules = [];
-        foreach ($query->all($this->db) as $row) {
+        foreach ($query->all($this->mongoConnection()) as $row) {
             $this->rules[$row['name']] = unserialize($row['data']);
         }
 
-        $this->cache->set($this->cacheKey, [$this->items, $this->rules]);
+        Instance::ensure($this->cache, Cache::class)->set($this->cacheKey, [$this->items, $this->rules]);
     }
 
     /**
      * Returns the children for every parent.
-     * @return array the children list. Each array key is a parent item name,
+     * @return array<array-key, mixed> the children list. Each array key is a parent item name,
      * and the corresponding array value is a list of child item names.
      */
     protected function getChildrenList()
@@ -1018,7 +1040,7 @@ class MongoDbManager extends BaseManager
             ->select(['name', 'parents'])
             ->from($this->itemCollection);
         $children = [];
-        foreach ($query->all($this->db) as $row) {
+        foreach ($query->all($this->mongoConnection()) as $row) {
             if (!empty($row['parents'])) {
                 foreach ($row['parents'] as $name) {
                     $children[$name][] = $row['name'];
@@ -1031,8 +1053,9 @@ class MongoDbManager extends BaseManager
     /**
      * Recursively finds all children and grand children of the specified item.
      * @param string $name the name of the item whose children are to be looked for.
-     * @param array $childrenList the child list built via [[getChildrenList()]]
-     * @param array $result the children and grand children (in array keys)
+     * @param array<array-key, mixed> $childrenList the child list built via [[getChildrenList()]]
+     * @param array<array-key, mixed> $result the children and grand children (in array keys)
+     * @return void
      */
     protected function getChildrenRecursive($name, $childrenList, &$result)
     {
@@ -1066,7 +1089,7 @@ class MongoDbManager extends BaseManager
     /**
      * Returns defaultRoles as array of Role objects
      * @since 2.1.3
-     * @return Role[] default roles. The array is indexed by the role names
+     * @return \yii\rbac\Role[] default roles. The array is indexed by the role names
      */
     private function instantiateDefaultRoles()
     {

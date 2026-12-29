@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\file;
 
 use yii\db\ActiveQueryInterface;
@@ -33,6 +35,7 @@ use yii\db\ActiveRelationTrait;
  *
  * @property-read Collection $collection Collection instance.
  *
+ * @implements ActiveQueryInterface<\yii\mongodb\Connection>
  * @author Paul Klimov <klimov.paul@gmail.com>
  * @since 2.0
  */
@@ -48,8 +51,8 @@ class ActiveQuery extends Query implements ActiveQueryInterface
 
     /**
      * Constructor.
-     * @param array $modelClass the model class associated with this query
-     * @param array $config configurations to be applied to the newly created query object
+     * @param class-string<ActiveRecord> $modelClass the model class associated with this query
+     * @param array<array-key, mixed> $config configurations to be applied to the newly created query object
      */
     public function __construct($modelClass, $config = [])
     {
@@ -62,6 +65,7 @@ class ActiveQuery extends Query implements ActiveQueryInterface
      * This method is called at the end of the constructor. The default implementation will trigger
      * an [[EVENT_INIT]] event. If you override this method, make sure you call the parent implementation at the end
      * to ensure triggering of the event.
+     * @return void
      */
     public function init()
     {
@@ -82,7 +86,7 @@ class ActiveQuery extends Query implements ActiveQueryInterface
                 $this->filterByModels($viaModels);
             } elseif (is_array($this->via)) {
                 // via relation
-                /* @var $viaQuery ActiveQuery */
+                /** @var ActiveQuery $viaQuery */
                 list($viaName, $viaQuery) = $this->via;
                 if ($viaQuery->multiple) {
                     $viaModels = $viaQuery->all();
@@ -105,7 +109,7 @@ class ActiveQuery extends Query implements ActiveQueryInterface
      * Executes query and returns all results as an array.
      * @param \yii\mongodb\Connection $db the Mongo connection used to execute the query.
      * If null, the Mongo connection returned by [[modelClass]] will be used.
-     * @return array|ActiveRecord the query results. If the query results in nothing, an empty array will be returned.
+     * @return array<array-key, mixed> the query results. If the query results in nothing, an empty array will be returned.
      */
     public function all($db = null)
     {
@@ -116,7 +120,7 @@ class ActiveQuery extends Query implements ActiveQueryInterface
      * Executes query and returns a single row of result.
      * @param \yii\mongodb\Connection $db the Mongo connection used to execute the query.
      * If null, the Mongo connection returned by [[modelClass]] will be used.
-     * @return ActiveRecord|array|null a single row of query result. Depending on the setting of [[asArray]],
+     * @return ActiveRecord|array<array-key, mixed>|null a single row of query result. Depending on the setting of [[asArray]],
      * the query result may be either an array or an ActiveRecord object. Null will be returned
      * if the query results in nothing.
      */
@@ -137,7 +141,7 @@ class ActiveQuery extends Query implements ActiveQueryInterface
      */
     public function getCollection($db = null)
     {
-        /* @var $modelClass ActiveRecord */
+        /** @var class-string<ActiveRecord> $modelClass */
         $modelClass = $this->modelClass;
         if ($db === null) {
             $db = $modelClass::getDb();
@@ -153,8 +157,8 @@ class ActiveQuery extends Query implements ActiveQueryInterface
      * Converts the raw query results into the format as specified by this query.
      * This method is internally used to convert the data fetched from MongoDB
      * into the format as required by this query.
-     * @param array $rows the raw query result from MongoDB
-     * @return array the converted query result
+     * @param array<array-key, mixed> $rows the raw query result from MongoDB
+     * @return array<array-key, mixed> the converted query result
      */
     public function populate($rows)
     {

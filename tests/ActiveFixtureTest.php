@@ -6,22 +6,27 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\extensions\mongodb;
 
+use PHPUnit\Framework\Attributes\Depends;
 use Yii;
 use yii\helpers\FileHelper;
 use yii\helpers\VarDumper;
 use yii\mongodb\ActiveFixture;
 use yiiunit\extensions\mongodb\data\ar\Customer;
 
-class ActiveFixtureTest extends TestCase
+final class ActiveFixtureTest extends TestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->mockApplication();
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         $this->dropCollection(Customer::collectionName());
@@ -32,22 +37,21 @@ class ActiveFixtureTest extends TestCase
 
     // Tests :
 
-    public function testLoadCollection()
+    public function testLoadCollection(): void
     {
-        /* @var $fixture ActiveFixture|\PHPUnit_Framework_MockObject_MockObject */
-        $fixture = $this->getMockBuilder(ActiveFixture::className())
+        $fixture = $this->getMockBuilder(ActiveFixture::class)
             ->setConstructorArgs([
                 [
                     'db' => $this->getConnection(),
                     'collectionName' => Customer::collectionName()
                 ]
             ])
-            ->setMethods(['getData'])
+            ->onlyMethods(['getData'])
             ->getMock();
-        $fixture->expects($this->any())->method('getData')->will($this->returnValue([
+        $fixture->expects(self::once())->method('getData')->willReturn([
             ['name' => 'name1'],
             ['name' => 'name2'],
-        ]));
+        ]);
 
         $fixture->load();
 
@@ -55,22 +59,21 @@ class ActiveFixtureTest extends TestCase
         $this->assertCount(2, $rows);
     }
 
-    public function testLoadClass()
+    public function testLoadClass(): void
     {
-        /* @var $fixture ActiveFixture|\PHPUnit_Framework_MockObject_MockObject */
-        $fixture = $this->getMockBuilder(ActiveFixture::className())
+        $fixture = $this->getMockBuilder(ActiveFixture::class)
             ->setConstructorArgs([
                 [
                     'db' => $this->getConnection(),
-                    'collectionName' => Customer::collectionName()
+                    'modelClass' => Customer::class
                 ]
             ])
-            ->setMethods(['getData'])
+            ->onlyMethods(['getData'])
             ->getMock();
-        $fixture->expects($this->any())->method('getData')->will($this->returnValue([
+        $fixture->expects(self::once())->method('getData')->willReturn([
             ['name' => 'name1'],
             ['name' => 'name2'],
-        ]));
+        ]);
 
         $fixture->load();
 
@@ -79,25 +82,23 @@ class ActiveFixtureTest extends TestCase
     }
 
     /**
-     * @depends testLoadCollection
-     *
      * @see https://github.com/yiisoft/yii2-mongodb/pull/40
      */
-    public function testLoadEmptyData()
+    #[Depends('testLoadCollection')]
+    public function testLoadEmptyData(): void
     {
-        /* @var $fixture ActiveFixture|\PHPUnit_Framework_MockObject_MockObject */
-        $fixture = $this->getMockBuilder(ActiveFixture::className())
+        $fixture = $this->getMockBuilder(ActiveFixture::class)
             ->setConstructorArgs([
                 [
                     'db' => $this->getConnection(),
                     'collectionName' => Customer::collectionName()
                 ]
             ])
-            ->setMethods(['getData'])
+            ->onlyMethods(['getData'])
             ->getMock();
-        $fixture->expects($this->any())->method('getData')->will($this->returnValue([
+        $fixture->expects(self::once())->method('getData')->willReturn([
             // empty
-        ]));
+        ]);
 
         $fixture->load(); // should be no error
 
@@ -106,11 +107,10 @@ class ActiveFixtureTest extends TestCase
     }
 
     /**
-     * @depends testLoadCollection
-     *
      * @see https://github.com/yiisoft/yii2-mongodb/issues/145
      */
-    public function testDefaultDataFile()
+    #[Depends('testLoadCollection')]
+    public function testDefaultDataFile(): void
     {
         $db = $this->getConnection();
 
@@ -148,12 +148,12 @@ PHP;
         $fixtureDataContent = '<?php return ' . VarDumper::export($fixtureData) . ';';
         file_put_contents($fixtureDataFile, $fixtureDataContent);
 
-        /* @var $fixture ActiveFixture */
 
         $fixture = new $className([
             'db' => $db,
             'collectionName' => Customer::collectionName(),
         ]);
+        self::assertInstanceOf(ActiveFixture::class, $fixture);
         $fixture->load();
         $rows = $this->findAll($this->getConnection()->getCollection(Customer::collectionName()));
         $this->assertCount(2, $rows);
@@ -165,8 +165,24 @@ PHP;
                 Customer::collectionName()
             ],
         ]);
+        self::assertInstanceOf(ActiveFixture::class, $fixture);
         $fixture->load();
         $rows = $this->findAll($this->getConnection()->getCollection(Customer::collectionName()));
         $this->assertCount(3, $rows);
+    }
+
+    public function testExplicitDataFile(): void
+    {
+        $path = $this->ensureTestFilePath() . '/fixture.php';
+        file_put_contents($path, "<?php return [['name' => 'sample']];");
+        $fixture = new ActiveFixture(['db' => $this->getConnection(), 'collectionName' => 'customer', 'dataFile' => $path]);
+        $fixture->load();
+        self::assertSame(1, $this->getConnection()->getCollection('customer')->count(['name' => 'sample']));
+    }
+
+    public function testMissingCollection(): void
+    {
+        $this->expectException(\yii\base\InvalidConfigException::class);
+        new ActiveFixture(['db' => $this->getConnection()]);
     }
 }

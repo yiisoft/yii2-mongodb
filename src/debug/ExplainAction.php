@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\mongodb\debug;
 
 use yii\base\Action;
@@ -36,6 +38,9 @@ class ExplainAction extends Action
      */
     public function run($seq, $tag)
     {
+        if (!$this->controller instanceof \yii\debug\controllers\DefaultController) {
+            throw new \yii\base\InvalidConfigException('The debug controller is required.');
+        }
         $this->controller->loadData($tag);
 
         $timings = $this->panel->calculateTimings();
@@ -63,11 +68,11 @@ class ExplainAction extends Action
      * Runs explain command over the query
      *
      * @param string $queryString query log string.
-     * @return array|false explain results, `false` on failure.
+     * @return array<array-key, mixed>|false explain results, `false` on failure.
      */
     protected function explainQuery($queryString)
     {
-        /* @var $connection \yii\mongodb\Connection */
+        /** @var \yii\mongodb\Connection $connection */
         $connection = $this->panel->getDb();
 
         $queryInfo = Json::decode($queryString);
@@ -78,35 +83,28 @@ class ExplainAction extends Action
         list($databaseName, $collectionName) = explode('.', $queryInfo['ns'], 2);
         unset($queryInfo['ns']);
 
-        if (!empty($queryInfo['filer'])) {
-            $queryInfo['filer'] = $this->prepareQueryFiler($queryInfo['filer']);
+        if (!empty($queryInfo['filter'])) {
+            $queryInfo['filter'] = $this->prepareQueryFilter($queryInfo['filter']);
         }
 
-        return $connection->createCommand($databaseName)->explain($collectionName, $queryInfo);
+        return $connection->createCommand([], $databaseName)->explain($collectionName, $queryInfo);
     }
 
     /**
      * Prepare query filer for explain.
      * Converts BSON object log entries into actual objects.
      *
-     * @param array $query raw query filter.
-     * @return array|string prepared query
+     * @param array<array-key, mixed> $query raw query filter.
+     * @return array<array-key, mixed> prepared query
      */
-    private function prepareQueryFiler($query)
+    private function prepareQueryFilter($query)
     {
         $result = [];
         foreach ($query as $key => $value) {
             if (is_array($value)) {
-                $result[$key] = $this->prepareQueryFiler($value);
-            } elseif (is_string($value) && preg_match('#^(MongoDB\\\\BSON\\\\[A-Za-z]+)\\((.*)\\)$#s', $value, $matches)) {
-                $class = $matches[1];
-                $objectValue = $matches[1];
-
-                try {
-                    $result[$key] = new $class($objectValue);
-                } catch (\Exception $e) {
-                    $result[$key] = $value;
-                }
+                $result[$key] = $this->prepareQueryFilter($value);
+            } elseif (is_string($value) && preg_match('#^MongoDB\\\\BSON\\\\ObjectId\(([a-f0-9]{24})\)$#iD', $value, $matches)) {
+                $result[$key] = new \MongoDB\BSON\ObjectId($matches[1]);
             } else {
                 $result[$key] = $value;
             }
