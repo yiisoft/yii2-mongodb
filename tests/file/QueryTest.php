@@ -53,7 +53,7 @@ final class QueryTest extends TestCase
         $connection = $this->getConnection();
         $query = new Query();
         $rows = $query->from('fs')->all($connection);
-        $this->assertEquals(10, count($rows));
+        $this->assertCount(10, $rows);
     }
 
     public function testOne(): void
@@ -61,7 +61,7 @@ final class QueryTest extends TestCase
         $connection = $this->getConnection();
         $query = new Query();
         $row = $query->from('fs')->one($connection);
-        $this->assertTrue(is_array($row));
+        $this->assertIsArray($row);
         self::assertInstanceOf(Download::class, $row['file']);
     }
 
@@ -72,7 +72,7 @@ final class QueryTest extends TestCase
         $rows = $query->from('fs')
             ->where(['file_index' => 5])
             ->all($connection);
-        $this->assertEquals(1, count($rows));
+        $this->assertCount(1, $rows);
 
         $file = $rows[0];
         $this->assertEquals('name5', $file['filename']);
