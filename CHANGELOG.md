@@ -5,7 +5,7 @@ Yii Framework 2 mongodb extension Change Log
 -----------------------
 
 - Bug #312: Keep generated `_id` values in `ActiveFixture::load()` so models can be retrieved by alias (Lisio)
-- Bug #345: Fix PHP process crash on an empty collection name by throwing `yii\base\InvalidArgumentException` in `Database::getCollection()` (omarkhan2217)
+- Bug #345: Fix PHP process crash on an empty collection name by throwing `yii\base\InvalidArgumentException` in `Database::getCollection()` and `Command::query()` (omarkhan2217)
 - Enh #427: Require ext-mongodb 2.6.0 and MongoDB server 4.4 or later (@s1lver)
 - Enh #427: The minimum supported PHP version is 8.3 (@s1lver)
 - Enh #427: Raise the minimum required Yii version from 2.0.54 to 2.0.56 (@s1lver)

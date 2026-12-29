@@ -18,6 +18,7 @@ use MongoDB\Driver\ReadConcern;
 use MongoDB\Driver\WriteConcern;
 use MongoDB\Driver\ReadPreference;
 use Yii;
+use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\base\BaseObject;
 
@@ -260,10 +261,15 @@ class Command extends BaseObject
      * @param array<array-key, mixed> $options query options.
      * @param array<array-key, mixed> $execOptions (@see prepareExecQueryOptions())
      * @return \MongoDB\Driver\CursorInterface result cursor.
+     * @throws InvalidArgumentException if the collection name is empty.
      * @throws Exception on failure
      */
     public function query($collectionName, $options = [], $execOptions = [])
     {
+        if ((string) $collectionName === '') {
+            throw new InvalidArgumentException('Collection name cannot be empty.');
+        }
+
         $this->prepareExecQueryOptions($execOptions);
 
         $databaseName = $this->databaseName === null ? $this->db->defaultDatabaseName : $this->databaseName;
