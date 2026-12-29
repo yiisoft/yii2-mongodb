@@ -10,14 +10,17 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\data\ar\file;
 
+use MongoDB\BSON\ObjectId;
+use MongoDB\BSON\UTCDateTime;
+
 /**
- * @property \MongoDB\BSON\ObjectId|string $_id
+ * @property ObjectId|string $_id
  * @property string $tag
  * @property int $status
  * @property string $filename
  * @property int $length
  * @property int $chunkSize
- * @property \MongoDB\BSON\UTCDateTime $uploadDate
+ * @property UTCDateTime $uploadDate
  * @property string $md5
  */
 class CustomerFile extends ActiveRecord
@@ -50,6 +53,6 @@ class CustomerFile extends ActiveRecord
      */
     public static function find(): CustomerFileQuery
     {
-        return new CustomerFileQuery(get_called_class());
+        return new CustomerFileQuery(static::class);
     }
 }

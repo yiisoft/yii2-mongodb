@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\data\ar;
 
+use InvalidArgumentException;
+
 /**
  * Dog
  *
@@ -26,7 +28,7 @@ class Dog extends Animal
         parent::populateRecord($record, $row);
 
         if (!$record instanceof self) {
-            throw new \InvalidArgumentException('Unexpected animal type.');
+            throw new InvalidArgumentException('Unexpected animal type.');
         }
         $record->does = 'bark';
     }

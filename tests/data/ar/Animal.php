@@ -10,10 +10,13 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\data\ar;
 
+use MongoDB\BSON\ObjectID;
+use UnexpectedValueException;
+
 /**
  * Animal
  *
- * @property \MongoDB\BSON\ObjectID|string $_id
+ * @property ObjectID|string $_id
  * @property string $type
  *
  * @author Jose Lorente <jose.lorente.martin@gmail.com>
@@ -35,7 +38,7 @@ class Animal extends ActiveRecord
     public function init(): void
     {
         parent::init();
-        $this->type = get_called_class();
+        $this->type = static::class;
     }
 
     public function getDoes(): ?string
@@ -51,7 +54,7 @@ class Animal extends ActiveRecord
     {
         $class = $row['type'];
         if (!is_a($class, self::class, true)) {
-            throw new \UnexpectedValueException('Invalid animal type.');
+            throw new UnexpectedValueException('Invalid animal type.');
         }
         return new $class();
     }

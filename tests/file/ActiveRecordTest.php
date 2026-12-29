@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 use MongoDB\BSON\ObjectID;
 use Yii;
 use yii\helpers\FileHelper;
+use yiiunit\extensions\mongodb\data\ar\file\CustomerFileQuery;
 use yiiunit\extensions\mongodb\TestCase;
 use yiiunit\extensions\mongodb\data\ar\file\ActiveRecord;
 use yiiunit\extensions\mongodb\data\ar\file\CustomerFile;
@@ -86,7 +87,7 @@ final class ActiveRecordTest extends TestCase
     {
         // find one
         $result = CustomerFile::find();
-        self::assertSame(\yiiunit\extensions\mongodb\data\ar\file\CustomerFileQuery::class, $result::class);
+        self::assertSame(CustomerFileQuery::class, $result::class);
         $customer = $result->one();
         self::assertInstanceOf(CustomerFile::class, $customer);
 
@@ -173,8 +174,6 @@ final class ActiveRecordTest extends TestCase
         $record->status = 7;
 
         $fileName = __FILE__;
-        $contents = file_get_contents($fileName);
-        self::assertIsString($contents);
         $record->setAttribute('file', $fileName);
 
         $record->save();
@@ -183,7 +182,8 @@ final class ActiveRecordTest extends TestCase
         $this->assertFalse($record->isNewRecord);
 
         $fileContent = $record->getFileContent();
-        $this->assertEquals(file_get_contents($fileName), $fileContent);
+        self::assertIsString($fileContent);
+        self::assertStringEqualsFile($fileName, $fileContent);
     }
 
     #[Depends('testInsert')]
@@ -253,12 +253,16 @@ final class ActiveRecordTest extends TestCase
         $record->setAttribute('file', $updateFileName);
         $record->status = 55;
         $record->save();
-        $this->assertEquals(file_get_contents($updateFileName), $record->getFileContent());
+        $fileContent = $record->getFileContent();
+        self::assertIsString($fileContent);
+        self::assertStringEqualsFile($updateFileName, $fileContent);
 
         $record2 = CustomerFile::findOne($record->_id);
         self::assertNotNull($record2);
         $this->assertEquals($record->status, $record2->status);
-        $this->assertEquals(file_get_contents($updateFileName), $record2->getFileContent());
+        $fileContent = $record2->getFileContent();
+        self::assertIsString($fileContent);
+        self::assertStringEqualsFile($updateFileName, $fileContent);
         $this->assertEquals($record->tag, $record2->tag);
     }
 
