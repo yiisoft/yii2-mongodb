@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb;
 
+use yii\base\InvalidArgumentException;
 use yii\mongodb\Collection;
 use yii\mongodb\Command;
 use yii\mongodb\file\Collection as FileCollection;
@@ -39,6 +40,15 @@ final class DatabaseTest extends TestCase
 
         $collectionRefreshed = $database->getCollection('customer', true);
         $this->assertNotSame($collection, $collectionRefreshed);
+    }
+
+    public function testGetCollectionWithEmptyName(): void
+    {
+        $database = $this->getConnection()->getDatabase();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Collection name cannot be empty.');
+        $database->getCollection('');
     }
 
     public function testGetFileCollection(): void

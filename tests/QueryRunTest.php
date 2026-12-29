@@ -17,6 +17,7 @@ use MongoDB\Driver\Monitoring\CommandSucceededEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
+use yii\base\InvalidArgumentException;
 use yii\mongodb\Query;
 
 final class QueryRunTest extends TestCase
@@ -74,6 +75,15 @@ final class QueryRunTest extends TestCase
         $query = new Query();
         $rows = $query->from('customer')->all($connection);
         $this->assertEquals(10, count($rows));
+    }
+
+    public function testGetCollectionWithoutFrom(): void
+    {
+        $query = new Query();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Collection name cannot be empty.');
+        $query->getCollection($this->getConnection());
     }
 
     public function testNumericId(): void
