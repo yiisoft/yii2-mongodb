@@ -84,7 +84,7 @@ class Command extends BaseObject
     private function prepareExecCommandOptions(&$execOptions)
     {
         if (empty($execOptions)) {
-            $execOptions = array_merge($this->globalExecOptions['command'], $this->globalExecOptions['share']);
+            $execOptions = array_merge($this->globalExecOptions['command'] ?? [], $this->globalExecOptions['share'] ?? []);
         }
         self::prepareManagerOptions($execOptions);
     }
@@ -98,7 +98,7 @@ class Command extends BaseObject
     private function prepareExecBulkWriteOptions(&$execOptions)
     {
         if (empty($execOptions)) {
-            $execOptions = array_merge($this->globalExecOptions['bulkWrite'], $this->globalExecOptions['share']);
+            $execOptions = array_merge($this->globalExecOptions['bulkWrite'] ?? [], $this->globalExecOptions['share'] ?? []);
         }
         self::prepareManagerOptions($execOptions);
     }
@@ -112,7 +112,7 @@ class Command extends BaseObject
     private function prepareExecQueryOptions(&$execOptions)
     {
         if (empty($execOptions)) {
-            $execOptions = array_merge($this->globalExecOptions['query'], $this->globalExecOptions['share']);
+            $execOptions = array_merge($this->globalExecOptions['query'] ?? [], $this->globalExecOptions['share'] ?? []);
         }
         self::prepareManagerOptions($execOptions);
     }
@@ -498,7 +498,7 @@ class Command extends BaseObject
         $this->addInsert($document);
         $result = $this->executeBatch($collectionName, $options, $execOptions);
 
-        if ($result['result']->getInsertedCount() < 1) {
+        if ($result['result']->isAcknowledged() && $result['result']->getInsertedCount() < 1) {
             return false;
         }
 
@@ -525,7 +525,7 @@ class Command extends BaseObject
 
         $result = $this->executeBatch($collectionName, $options, $execOptions);
 
-        if ($result['result']->getInsertedCount() < 1) {
+        if ($result['result']->isAcknowledged() && $result['result']->getInsertedCount() < 1) {
             return false;
         }
 

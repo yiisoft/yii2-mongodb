@@ -482,30 +482,22 @@ abstract class ActiveRecord extends BaseActiveRecord
 
     /**
      * Converts data to array recursively, converting MongoDB BSON objects to readable values.
-     * @param mixed $data the data to be converted into an array.
+     * @param array<array-key, mixed> $data
      * @return array<array-key, mixed> the array representation of the data.
      * @since 2.1
      */
-    private function toArrayInternal($data)
+    private function toArrayInternal(array $data): array
     {
-        if (is_array($data)) {
-            foreach ($data as $key => $value) {
-                if (is_array($value)) {
-                    $data[$key] = $this->toArrayInternal($value);
-                }
-                if (is_object($value)) {
-                    if ($value instanceof Type) {
-                        $data[$key] = $this->dumpBsonObject($value);
-                    } else {
-                        $data[$key] = ArrayHelper::toArray($value);
-                    }
-                }
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->toArrayInternal($value);
+            } elseif ($value instanceof Type) {
+                $data[$key] = $this->dumpBsonObject($value);
+            } elseif (is_object($value)) {
+                $data[$key] = ArrayHelper::toArray($value);
             }
-            return $data;
-        } elseif (is_object($data)) {
-            return ArrayHelper::toArray($data);
         }
-        return [$data];
+        return $data;
     }
 
     /**
@@ -540,7 +532,7 @@ abstract class ActiveRecord extends BaseActiveRecord
     {
         $db = $db ? $db : static::getDb();
         $db->transactionReady('lock document');
-        $options['new'] = true;
+        $modifyOptions['new'] = true;
         return static::find()
             ->where(['_id' => $id])
             ->modify(

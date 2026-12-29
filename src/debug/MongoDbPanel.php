@@ -79,6 +79,7 @@ class MongoDbPanel extends DbPanel
 
         return Yii::$app->view->render('@yii/mongodb/debug/views/detail', [
             'panel' => $this,
+            'hasExplain' => $this->hasExplain(),
             'dataProvider' => $dataProvider,
             'searchModel' => $searchModel,
         ]);

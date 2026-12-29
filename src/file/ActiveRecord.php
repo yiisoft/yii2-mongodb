@@ -206,8 +206,11 @@ abstract class ActiveRecord extends \yii\mongodb\ActiveRecord
             // We do not check the return value of update() because it's possible
             // that it doesn't change anything and thus returns 0.
             $rows = $collection->update($condition, $values);
-            if ($lock !== null && !$rows) {
-                throw new StaleObjectException('The object being updated is outdated.');
+            if ($lock !== null) {
+                if (!$rows) {
+                    throw new StaleObjectException('The object being updated is outdated.');
+                }
+                $this->setAttribute($lock, $values[$lock]);
             }
         }
 

@@ -134,4 +134,16 @@ final class CacheTest extends TestCase
 
         $this->assertEquals(false, $cache->get($key), 'Expired key value returned!');
     }
+
+    public function testAddWithUniqueKeyAndExpiry(): void
+    {
+        $cache = $this->createCache();
+        $collection = $this->getConnection()->getCollection($cache->cacheCollection);
+        $collection->createIndex(['id' => 1], ['unique' => true]);
+        self::assertTrue($cache->add('key', 'first', 60));
+        self::assertFalse($cache->add('key', 'second', 60));
+        self::assertSame('first', $cache->get('key'));
+        $collection->update([], ['expire' => time() - 1]);
+        self::assertFalse($cache->get('key'));
+    }
 }

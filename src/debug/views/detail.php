@@ -11,6 +11,7 @@ declare(strict_types=1);
 /** @var \yii\web\View $this */
 
 /** @var yii\mongodb\debug\MongoDbPanel $panel */
+/** @var bool $hasExplain */
 /** @var yii\debug\models\search\Db $searchModel */
 /** @var yii\data\ArrayDataProvider $dataProvider */
 
@@ -61,7 +62,7 @@ echo GridView::widget([
         ],
         [
             'attribute' => 'query',
-            'value' => function ($data) use ($panel) {
+            'value' => function ($data) use ($panel, $hasExplain) {
                 $query = Html::encode($data['query']);
 
                 if (!empty($data['trace'])) {
@@ -73,7 +74,7 @@ echo GridView::widget([
                     ]);
                 }
 
-                if ($panel->canBeExplained($data['type']) && Yii::$app->controller instanceof \yii\debug\controllers\DefaultController) {
+                if ($hasExplain && $panel->canBeExplained($data['type']) && Yii::$app->controller instanceof \yii\debug\controllers\DefaultController) {
                     $query .= Html::tag('p', '', ['class' => 'db-explain-text']);
 
                     $query .= Html::tag(

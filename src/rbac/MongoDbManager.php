@@ -632,7 +632,7 @@ class MongoDbManager extends BaseManager
             throw new InvalidParamException("Cannot add '{$parent->name}' as a child of itself.");
         }
 
-        if ($parent instanceof Permission && $child instanceof Role) {
+        if ($parent->type === Item::TYPE_PERMISSION && $child->type === Item::TYPE_ROLE) {
             throw new InvalidParamException('Cannot add a role as a child of a permission.');
         }
 

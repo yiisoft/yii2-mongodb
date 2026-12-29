@@ -104,6 +104,43 @@ final class MigrationTest extends TestCase
         $migration->dropCollection('customer');
         $this->assertEmpty($migration->logs);
     }
+
+    public function testQualifiedCollectionOutput(): void
+    {
+        $migration = new class(['db' => $this->getConnection()]) extends \yii\mongodb\Migration {
+            public function up(): bool
+            {
+                $db = \yii\di\Instance::ensure($this->db, \yii\mongodb\Connection::class);
+                $this->createCollection([$db->getDefaultDatabaseName(), 'customer']);
+                return true;
+            }
+
+            public function down(): bool
+            {
+                $this->dropCollection('customer');
+                return true;
+            }
+        };
+        $migration->compact = false;
+        $database = $this->getConnection()->getDefaultDatabaseName();
+        $this->expectOutputRegex('/' . preg_quote($database, '/') . '\.customer.*done/s');
+        $migration->up();
+        self::assertSame(0, $this->getConnection()->getCollection('customer')->count());
+    }
+
+    public function testNestedMigrationLogging(): void
+    {
+        $db = $this->getConnection(false, false);
+        $migration = new Migration(['db' => $db, 'compact' => false]);
+        $db->on($db::EVENT_AFTER_OPEN, static function () use ($migration): void {
+            $migration->insert('customer', ['name' => 'bootstrap']);
+        });
+        $migration->insert('customer', ['name' => 'regular']);
+        self::assertSame(2, $db->getCollection('customer')->count());
+        self::assertCount(4, $migration->logs);
+        self::assertStringContainsString('done', $migration->logs[2]);
+        self::assertStringContainsString('done', $migration->logs[3]);
+    }
 }
 
 /**

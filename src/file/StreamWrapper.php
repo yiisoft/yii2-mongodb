@@ -320,7 +320,7 @@ class StreamWrapper extends BaseObject
             return false;
         }
         $result = $this->_download->substr($this->_pointerOffset, $count);
-        $this->_pointerOffset += $count;
+        $this->_pointerOffset += $result === false ? 0 : strlen($result);
         return $result;
     }
 

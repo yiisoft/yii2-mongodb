@@ -245,4 +245,66 @@ final class SessionTest extends TestCase
         $this->assertSame('', $session->readSession('non-existing-strict-handler'));
         $session->destroySession($id);
     }
+
+    #[RunInSeparateProcess]
+    public function testRegeneratePersistedSession(): void
+    {
+        $this->mockApplication();
+        $session = $this->createSession(['useCookies' => false]);
+        $session->regenerateID();
+        $session->open();
+        try {
+            $id = $session->getId();
+            $_SESSION['cart'] = 42;
+            $data = session_encode();
+            self::assertIsString($data);
+            $session->writeSession($id, $data);
+            $session->regenerateID(false);
+            $second = $session->getId();
+            self::assertNotSame($id, $second);
+            self::assertSame($session->readSession($id), $session->readSession($second));
+            $session->regenerateID(true);
+            self::assertSame('', $session->readSession($second));
+            self::assertStringContainsString('cart', $session->readSession($session->getId()));
+        } finally {
+            $session->close();
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testSessionFieldCallbacks(): void
+    {
+        $session = $this->createSession([
+            'writeCallback' => static fn () => ['data' => 'custom', 'tenant' => 7],
+            'readCallback' => static function (array $row): array {
+                self::assertSame(7, $row['tenant']);
+                return [];
+            },
+        ]);
+        self::assertTrue($session->writeSession('id', 'default'));
+        self::assertSame('custom', $session->readSession('id'));
+        self::assertSame('', $session->readSession('unknown'));
+    }
+
+    #[RunInSeparateProcess]
+    public function testRegenerationAfterCloseDoesNotDuplicateSession(): void
+    {
+        $this->mockApplication();
+        $session = $this->createSession(['useCookies' => false]);
+        $session->open();
+        $id = $session->getId();
+        $session->close();
+        $session->regenerateID();
+        self::assertSame(1, $this->getConnection()->getCollection($session->sessionCollection)->count(['id' => $id]));
+    }
+
+    #[RunInSeparateProcess]
+    public function testFailedWriteReportsDatabaseError(): void
+    {
+        $handler = $this->createMock(\yii\console\ErrorHandler::class);
+        $handler->expects(self::once())->method('handleException')->with(self::isInstanceOf(\yii\mongodb\Exception::class));
+        $this->mockApplication(['components' => ['errorHandler' => $handler]]);
+        $this->getConnection()->getDatabase()->createCollection(self::$sessionCollection, ['validator' => ['required' => ['$exists' => true]]]);
+        self::assertFalse($this->createSession()->writeSession('id', 'payload'));
+    }
 }

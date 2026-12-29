@@ -144,4 +144,54 @@ final class StreamWrapperTest extends TestCase
         $position = ftell($resource);
         $this->assertEquals(9, $position);
     }
+
+    public function testUploadContextAndSeeking(): void
+    {
+        $db = $this->getConnection();
+        $protocol = $db->registerFileStreamWrapper(true);
+        $db->registerFileStreamWrapper(true);
+        $url = $protocol . '://' . $db->getDefaultDatabaseName() . '.fs?filename=stream.bin';
+        $upload = $db->getFileCollection()->createUpload(['filename' => 'stream.bin', 'chunkSize' => 3]);
+        $writer = new \yii\mongodb\file\StreamWrapper(['context' => stream_context_create([$protocol => ['upload' => $upload]])]);
+        $path = '';
+        self::assertTrue($writer->stream_open($url, 'w', STREAM_USE_PATH, $path));
+        self::assertSame($url, $path);
+        self::assertFalse($writer->stream_seek(0));
+        self::assertFalse($writer->stream_read(1));
+        self::assertSame(7, $writer->stream_write('abcdefg'));
+        self::assertSame(7, $writer->stream_stat()['size']);
+        $writer->stream_close();
+        $reader = new \yii\mongodb\file\StreamWrapper(['context' => stream_context_create([$protocol => ['db' => $db]])]);
+        self::assertFalse($reader->stream_open($url, 'a', 0, $path));
+        self::assertFalse($reader->stream_open(explode('?', $url)[0], 'r', 0, $path));
+        self::assertTrue($reader->stream_open($url, 'r', 0, $path));
+        self::assertFalse($reader->stream_write('x'));
+        self::assertFalse($reader->stream_seek(-1));
+        self::assertFalse($reader->stream_seek(-8, SEEK_END));
+        self::assertFalse($reader->stream_seek(-2, SEEK_CUR));
+        self::assertFalse($reader->stream_seek(0, 999));
+        self::assertTrue($reader->stream_seek(2, SEEK_CUR));
+        self::assertSame('cdefg', $reader->stream_read(10));
+        self::assertSame(7, $reader->stream_tell());
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function invalidContexts(): iterable
+    {
+        yield 'malformed' => ['broken', 'r', 'db'];
+        yield 'upload' => ['gridfs://test.fs', 'w', 'upload'];
+        yield 'download' => ['gridfs://test.fs', 'r', 'download'];
+        yield 'collection' => ['gridfs://test.fs', 'r', 'collection'];
+        yield 'missing' => ['gridfs://test.fs?filename=unknown', 'r', 'missing'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidContexts')]
+    public function testInvalidContext(string $url, string $mode, string $option): void
+    {
+        $options = [$option => 'invalid'] + ['collection' => $this->getConnection()->getFileCollection()];
+        $wrapper = new \yii\mongodb\file\StreamWrapper(['context' => stream_context_create(['gridfs' => $options])]);
+        $path = '';
+        $this->expectException(\yii\base\InvalidConfigException::class);
+        $wrapper->stream_open($url, $mode, 0, $path);
+    }
 }

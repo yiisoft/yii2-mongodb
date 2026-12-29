@@ -164,7 +164,7 @@ class Upload extends BaseObject
             }
             $streamChunk = fread($stream, $freeBufferLength);
             if ($streamChunk === false) {
-                break;
+                throw new InvalidParamException('Unable to read the upload stream.');
             }
             $this->_buffer .= $streamChunk;
             $this->flushBuffer();

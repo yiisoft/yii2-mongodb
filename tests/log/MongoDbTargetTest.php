@@ -69,4 +69,18 @@ final class MongoDbTargetTest extends TestCase
         $this->assertEquals($target->messages[1][2], $rows[1]['category']);
         $this->assertEquals($target->messages[1][3], $rows[1]['log_time']);
     }
+
+    public function testStructuredAndThrowableMessages(): void
+    {
+        $target = $this->createLogTarget();
+        $target->messages = [
+            [new \Error('broken'), Logger::LEVEL_ERROR, 'error', time()],
+            [['item' => 42], Logger::LEVEL_INFO, 'context', time()],
+        ];
+        $target->export();
+        $rows = $this->findAll($this->getConnection()->getCollection($target->logCollection));
+        $messages = array_column($rows, 'message', 'category');
+        self::assertStringContainsString('Error: broken', $messages['error']);
+        self::assertStringContainsString("'item' => 42", $messages['context']);
+    }
 }

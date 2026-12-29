@@ -359,12 +359,7 @@ class Connection extends Component
     public function getFileCollection($prefix = 'fs', $refresh = false)
     {
         if (is_array($prefix)) {
-            list($dbName, $collectionPrefix) = $prefix;
-            if (!isset($collectionPrefix)) {
-                $collectionPrefix = 'fs';
-            }
-
-            return $this->getDatabase($dbName)->getFileCollection($collectionPrefix, $refresh);
+            return $this->getDatabase($prefix[0])->getFileCollection($prefix[1] ?? 'fs', $refresh);
         }
         return $this->getDatabase()->getFileCollection($prefix, $refresh);
     }

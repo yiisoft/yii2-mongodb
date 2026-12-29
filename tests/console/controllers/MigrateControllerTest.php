@@ -570,4 +570,39 @@ CODE;
 
         $this->assertEmpty($connection->getDatabase()->listCollections(['name' => $collection->name]));
     }
+
+    public function testCancelledMigrationAction(): void
+    {
+        $controller = $this->createMigrateController();
+        $controller->on($controller::EVENT_BEFORE_ACTION, static function (\yii\base\ActionEvent $event): void {
+            $event->isValid = false;
+        });
+        $action = $controller->createAction('history');
+        self::assertInstanceOf(\yii\base\Action::class, $action);
+        self::assertFalse($controller->beforeAction($action));
+    }
+
+    public function testNonTimestampedMigrationHistory(): void
+    {
+        $controller = $this->createMigrateController(['migrationNamespaces' => [$this->migrationNamespace]]);
+        $controller->db = $this->getConnection();
+        $controller->db->getCollection('migration')->insert(['version' => 'legacy_import', 'apply_time' => 12]);
+        self::assertSame(['legacy_import' => 12], $this->invokeMethod($controller, 'getMigrationHistory', [10]));
+    }
+
+    public function testFreshProtectsSystemCollections(): void
+    {
+        $command = $this->createMock(\yii\mongodb\Command::class);
+        $command->expects(self::once())->method('listCollections')->willReturn([
+            ['name' => 'system.users'], ['name' => 'system.roles'], ['name' => 'system.indexes'], ['name' => 'system.js'],
+        ]);
+        $command->expects(self::once())->method('delete')->with('system.js', []);
+        $command->expects(self::never())->method('dropIndexes');
+        $connection = $this->getMockBuilder(\yii\mongodb\Connection::class)
+            ->setConstructorArgs([['defaultDatabaseName' => 'test']])->onlyMethods(['createCommand'])->getMock();
+        $connection->expects(self::exactly(2))->method('createCommand')->willReturn($command);
+        $controller = $this->createMigrateController(['db' => $connection]);
+        $this->expectOutputRegex('/system.users skipped.*system.roles skipped.*system.indexes skipped.*system.js truncated/s');
+        $this->invokeMethod($controller, 'truncateDatabase');
+    }
 }

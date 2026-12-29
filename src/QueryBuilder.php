@@ -738,9 +738,9 @@ class QueryBuilder extends BaseObject
 
         if (strncmp('NOT', $operator, 3) === 0) {
             return [
-                $column => [
-                    '$lt' => $value1,
-                    '$gt' => $value2,
+                '$or' => [
+                    [$column => ['$lt' => $value1]],
+                    [$column => ['$gt' => $value2]],
                 ]
             ];
         }

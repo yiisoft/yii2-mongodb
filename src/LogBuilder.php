@@ -112,24 +112,6 @@ class LogBuilder extends BaseObject
      */
     private function processJavascript(Javascript $javascript)
     {
-        $dump = print_r($javascript, true);
-        $beginPos = strpos($dump, '[javascript] => ');
-        if ($beginPos === false) {
-            $beginPos = strpos($dump, '[code] => ');
-            if ($beginPos === false) {
-                return $dump;
-            }
-            $beginPos += strlen('[code] => ');
-        } else {
-            $beginPos += strlen('[javascript] => ');
-        }
-
-        $endPos = strrpos($dump, '[scope] => ');
-        if ($endPos === false || $beginPos > $endPos) {
-            return $dump;
-        }
-        $content = substr($dump, $beginPos, $endPos - $beginPos);
-
-        return get_class($javascript) . '(' . trim($content, " \n\t") . ')';
+        return get_class($javascript) . '(' . $javascript->getCode() . ')';
     }
 }

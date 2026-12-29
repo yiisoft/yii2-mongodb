@@ -170,4 +170,19 @@ PHP;
         $rows = $this->findAll($this->getConnection()->getCollection(Customer::collectionName()));
         $this->assertCount(3, $rows);
     }
+
+    public function testExplicitDataFile(): void
+    {
+        $path = $this->ensureTestFilePath() . '/fixture.php';
+        file_put_contents($path, "<?php return [['name' => 'sample']];");
+        $fixture = new ActiveFixture(['db' => $this->getConnection(), 'collectionName' => 'customer', 'dataFile' => $path]);
+        $fixture->load();
+        self::assertSame(1, $this->getConnection()->getCollection('customer')->count(['name' => 'sample']));
+    }
+
+    public function testMissingCollection(): void
+    {
+        $this->expectException(\yii\base\InvalidConfigException::class);
+        new ActiveFixture(['db' => $this->getConnection()]);
+    }
 }

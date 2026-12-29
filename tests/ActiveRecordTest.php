@@ -525,4 +525,27 @@ final class ActiveRecordTest extends TestCase
             ->distinct('name');
         $this->assertSame([], $values);
     }
+
+    public function testMissingAttributeDeclaration(): void
+    {
+        $record = new class extends \yii\mongodb\ActiveRecord {};
+        $this->expectException(\yii\base\InvalidConfigException::class);
+        $record->attributes();
+    }
+
+    public function testPrimaryKeyOnlyInsert(): void
+    {
+        $record = new Customer(['_id' => 'external-id', 'name' => 'not persisted']);
+        self::assertTrue($record->insert(false, []));
+        self::assertSame(['_id' => 'external-id'], Customer::getCollection()->findOne(['_id' => 'external-id']));
+    }
+
+    public function testNestedBsonValues(): void
+    {
+        $record = new Customer();
+        $record->address = ['info' => (object) ['city' => 'Paris'], 'limits' => [new \MongoDB\BSON\MinKey()]];
+        $data = $record->toArray();
+        self::assertSame(['city' => 'Paris'], $data['address']['info']);
+        self::assertSame([[]], $data['address']['limits']);
+    }
 }

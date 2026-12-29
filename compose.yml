@@ -16,7 +16,8 @@ services:
     command: >
       bash -c "
       pecl channel-update pecl.php.net;
-      if ! php -r 'exit(phpversion(\"mongodb\") === \"2.6.0\" ? 0 : 1);'; then
+      if ! php -r 'exit(phpversion(\"mongodb\") === \"2.6.0\" ? 0 : 1);' || ! php --ri mongodb | grep -q 'libmongoc crypto => enabled'; then
+        apt-get update && apt-get install -y --no-install-recommends libssl-dev || exit 1;
         PHP_INI_SCAN_DIR= pecl install -f mongodb-2.6.0 || exit 1;
       fi;
       docker-php-ext-enable xdebug mongodb;
@@ -26,11 +27,21 @@ services:
         condition: service_healthy
 
   mongodb:
-    image: mongo:4.4
+    image: ${MONGODB_IMAGE:-mongo:4.4}
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     networks:
       - yii2-mongodb
     healthcheck:
-      test: [ "CMD", "mongo", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)" ]
+      test:
+        - CMD
+        - mongo
+        - --quiet
+        - --eval
+        - >-
+          if (db.adminCommand({replSetGetStatus: 1}).code === 94) {
+            rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongodb:27017"}]});
+          }
+          quit(db.isMaster().ismaster ? 0 : 1)
       interval: 2s
       timeout: 5s
       retries: 15

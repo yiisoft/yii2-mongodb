@@ -147,4 +147,18 @@ final class MongoDbMessageSourceTest extends TestCase
         // Ensure fallback entry does not override main one:
         $this->assertEquals('Здравствуй Мир! (ru-RU)', $this->i18n->translate('test', 'Hello world!', [], 'ru-RU'));
     }
+
+    public function testSharedTranslationCache(): void
+    {
+        $cache = new \yii\caching\ArrayCache();
+        $config = ['db' => $this->getConnection(), 'cache' => $cache, 'enableCaching' => true];
+        $collection = $this->getConnection()->getCollection('message');
+        $collection->insert(['category' => 'test', 'language' => 'de', 'messages' => ['Bye' => 'Tschüss']]);
+        $source = new MongoDbMessageSource($config);
+        self::assertSame('Tschüss', $source->translate('test', 'Bye', 'de'));
+        $collection->remove(['language' => 'de']);
+        self::assertSame('Tschüss', (new MongoDbMessageSource($config))->translate('test', 'Bye', 'de'));
+        $cache->flush();
+        self::assertFalse((new MongoDbMessageSource($config))->translate('test', 'Bye', 'de'));
+    }
 }

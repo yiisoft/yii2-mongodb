@@ -79,6 +79,14 @@ final class MongoIdValidatorTest extends TestCase
         self::assertTrue($model->validate());
         self::assertSame('4d3ed089fb60ab534684b7e9', $model->getAttributes()['id']);
     }
+
+    public function testUnknownOutputFormat(): void
+    {
+        $model = new MongoIdTestModel(['id' => new ObjectID()]);
+        $validator = new MongoIdValidator(['forceFormat' => 'invalid']);
+        $this->expectException(\yii\base\InvalidConfigException::class);
+        $validator->validateAttribute($model, 'id');
+    }
 }
 
 class MongoIdTestModel extends Model

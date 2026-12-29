@@ -29,11 +29,9 @@ jobs:
 
     runs-on: ${{ matrix.os }}
 
-    services:
-      mongodb:
-        image: mongo:${{ matrix.mongo }}@sha256:4be76f674fc4b27859816811b8baa3c51830eb1dbf4ca81a51e26b79edd662ef
-        ports:
-          - 27017:27017
+    env:
+      MONGODB_DSN: mongodb://127.0.0.1:27017/yii2test?directConnection=true
+
     strategy:
       fail-fast: false
       matrix:
@@ -48,6 +46,20 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Start MongoDB replica set.
+        env:
+          MONGODB_IMAGE: mongo:${{ matrix.mongo }}@sha256:4be76f674fc4b27859816811b8baa3c51830eb1dbf4ca81a51e26b79edd662ef
+        run: |
+          docker compose run -d --name mongodb --use-aliases -p 127.0.0.1:27017:27017 mongodb
+          for attempt in {1..45}; do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' mongodb)" = healthy ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs mongodb
+          exit 1
+
       - name: Install PHP.
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
@@ -60,7 +72,7 @@ jobs:
         run: composer update --prefer-dist --no-interaction --no-progress --optimize-autoloader --ansi
 
       - name: Run tests with phpunit and generate coverage.
-        run: vendor/bin/phpunit --coverage-clover=coverage.xml --colors=always
+        run: vendor/bin/phpunit --fail-on-skipped --fail-on-risky --coverage-clover=coverage.xml --colors=always
 
       - name: Upload coverage to Codecov.
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1

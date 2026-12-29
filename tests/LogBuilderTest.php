@@ -32,6 +32,10 @@ final class LogBuilderTest extends TestCase
                 '"MongoDB\\\\BSON\\\\ObjectID(57684eed962078354a21ec11)"',
             ],
             [
+                new Javascript('function () { return "[scope] => "; }', ['secret' => 'private']),
+                json_encode(Javascript::class . '(function () { return "[scope] => "; })', JSON_THROW_ON_ERROR),
+            ],
+            [
                 new Javascript('function () {return 0;}'),
                 '"MongoDB\\\\BSON\\\\Javascript(function () {return 0;})"'
             ],
@@ -47,5 +51,12 @@ final class LogBuilderTest extends TestCase
     {
         $logBuilder = $this->getConnection()->getLogBuilder();
         $this->assertTrue(strcasecmp($expectedResult, $logBuilder->encodeData($data)) === 0);
+    }
+
+    public function testBsonLogValues(): void
+    {
+        $builder = $this->getConnection()->getLogBuilder();
+        $encoded = $builder->encodeData([new \MongoDB\BSON\MinKey(), new \MongoDB\BSON\Decimal128('1.20')]);
+        self::assertSame([\MongoDB\BSON\MinKey::class, \MongoDB\BSON\Decimal128::class . '(...)'], json_decode($encoded));
     }
 }

@@ -54,6 +54,14 @@ final class QueryRunTest extends TestCase
     }
 
     // Tests :
+    public function testRangeBoundaries(): void
+    {
+        $query = (new Query())->from('customer')->select(['status'])->orderBy(['status' => SORT_ASC]);
+        $db = $this->getConnection();
+        self::assertSame([3, 4, 5], $query->where(['between', 'status', 3, 5])->column($db));
+        self::assertSame([1, 2, 6, 7, 8, 9, 10], $query->where(['not between', 'status', 3, 5])->column($db));
+    }
+
 
     public function testAll(): void
     {

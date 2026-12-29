@@ -134,8 +134,9 @@ class Session extends MultiFieldSession
 
         parent::regenerateID(false);
         $newID = session_id();
-        if ($newID === false) {
-            throw new \RuntimeException('Unable to read the regenerated session ID.');
+        if ($newID === false || $newID === $oldID) {
+            // Regeneration did not take place (for example, the session was closed).
+            return;
         }
 
         $collection = $this->mongoConnection()->getCollection($this->sessionCollection);

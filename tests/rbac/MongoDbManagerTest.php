@@ -52,6 +52,79 @@ final class MongoDbManagerTest extends TestCase
     }
 
     // Tests :
+    public function testCachedHierarchyAndRevocation(): void
+    {
+        $config = ['db' => $this->getConnection(), 'cache' => new ArrayCache()];
+        $auth = new MongoDbManager($config);
+        $role = $auth->createRole('reader');
+        $permission = $auth->createPermission('view');
+        $rule = new ActionRule();
+        $permission->ruleName = $rule->name;
+        $auth->add($rule);
+        $auth->add($role);
+        $auth->add($permission);
+        $auth->addChild($role, $permission);
+        $auth->assign($role, 17);
+        self::assertTrue($auth->checkAccess(17, 'view', ['action' => 'read']));
+        $cached = new MongoDbManager($config);
+        self::assertFalse($cached->checkAccess(17, 'view', ['action' => 'write']));
+        self::assertFalse($cached->checkAccess(17, 'missing'));
+        self::assertFalse($cached->checkAccess(18, 'view', ['action' => 'read']));
+        self::assertArrayHasKey($rule->name, $cached->getRules());
+        self::assertNotNull($cached->getRole('reader'));
+        self::assertTrue($cached->hasChild($role, $permission));
+        self::assertTrue($cached->removeChild($role, $permission));
+        self::assertFalse($cached->hasChild($role, $permission));
+        self::assertFalse($cached->checkAccess(17, 'view', ['action' => 'read']));
+        $cached->addChild($role, $permission);
+        self::assertTrue($cached->removeChildren($role));
+        self::assertSame([], $cached->getPermissionsByRole('reader'));
+        self::assertSame('reader', $cached->getAssignment('reader', 17)?->roleName);
+        self::assertTrue($cached->revoke($role, 17));
+        self::assertNull($cached->getAssignment('reader', 17));
+        $cached->assign($role, 17);
+        self::assertTrue($cached->revokeAll(17));
+        self::assertSame([], $cached->getPermissionsByUser(17));
+    }
+
+    public function testEmptyAssignmentQueries(): void
+    {
+        $role = $this->auth->createRole('reader');
+        $this->auth->removeAllRoles();
+        self::assertFalse($this->auth->revoke($role, ''));
+        self::assertFalse($this->auth->revokeAll(''));
+        self::assertNull($this->auth->getAssignment('reader', ''));
+        self::assertSame([], $this->auth->getPermissionsByUser(''));
+        self::assertSame([], $this->auth->getRolesByUser(''));
+        self::assertSame([], $this->auth->getUserIdsByRole(''));
+        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->auth->getChildRoles('missing');
+    }
+
+    public function testRoleCannotBeItsOwnParent(): void
+    {
+        $role = $this->auth->createRole('admin');
+        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->auth->addChild($role, $role);
+    }
+
+    public function testPermissionCannotContainRole(): void
+    {
+        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->auth->addChild($this->auth->createPermission('view'), $this->auth->createRole('reader'));
+    }
+
+    public function testInvalidHierarchy(): void
+    {
+        $parent = $this->auth->createRole('parent');
+        $child = $this->auth->createRole('child');
+        $this->auth->add($parent);
+        $this->auth->add($child);
+        $this->auth->addChild($parent, $child);
+        $this->expectException(\yii\base\InvalidCallException::class);
+        $this->auth->addChild($child, $parent);
+    }
+
 
     public function testCreateRole(): void
     {
