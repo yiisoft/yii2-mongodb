@@ -74,6 +74,10 @@ final class JunctionTest extends TestCase
     }
 }
 
+/**
+ * @property-read self[] $children
+ * @property-read self|null $ancestor
+ */
 final class Folder extends ActiveRecord
 {
     public function attributes(): array
@@ -92,6 +96,9 @@ final class Folder extends ActiveRecord
     }
 }
 
+/**
+ * @property-read Folder|null $owner
+ */
 final class Asset extends FileRecord
 {
     public function attributes(): array

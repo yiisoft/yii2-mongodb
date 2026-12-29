@@ -40,8 +40,8 @@ use yii\web\UploadedFile;
  *
  * Note: [[newFileContent]] always takes precedence over [[file]].
  *
- * @property-read null|string $fileContent File content.
- * @property-read resource $fileResource File stream resource.
+ * @property-read null|string|false $fileContent File content.
+ * @property-read resource|false $fileResource File stream resource.
  *
  * @author Paul Klimov <klimov.paul@gmail.com>
  * @since 2.0

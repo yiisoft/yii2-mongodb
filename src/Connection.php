@@ -75,7 +75,7 @@ use Yii;
  * @property-write LogBuilder|class-string<LogBuilder>|array{class: class-string<LogBuilder>, ...} $logBuilder The log builder for this connection.
  * @property-read QueryBuilder $queryBuilder The query builder for the this MongoDB connection.
  * @property-write QueryBuilder|class-string<QueryBuilder>|array{class: class-string<QueryBuilder>, ...}|null $queryBuilder The query builder for this MongoDB connection.
- * @property ClientSession|null $session Current client session.
+ * @property ClientSession|null $session New instance of ClientSession to replace.
  * @property-read bool $inSession
  * @property-read bool $inTransaction
  *

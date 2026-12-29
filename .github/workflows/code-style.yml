@@ -28,4 +28,5 @@ jobs:
     with:
       configuration: .php-cs-fixer.dist.php
       extensions: mongodb-2.6.0
+      tools: pecl
       php-version: '["8.3"]'

@@ -27,3 +27,4 @@ jobs:
     uses: yiisoft/yii2-actions/.github/workflows/phpstan.yml@master
     with:
       extensions: mongodb-2.6.0
+      tools: pecl
