@@ -10,10 +10,13 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb;
 
+use MongoDB\Driver\Monitoring\CommandFailedEvent;
+use MongoDB\Driver\Monitoring\CommandStartedEvent;
+use MongoDB\Driver\Monitoring\CommandSubscriber;
+use MongoDB\Driver\Monitoring\CommandSucceededEvent;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
-use yii\mongodb\Collection;
-use yii\mongodb\Connection;
 use yii\mongodb\Query;
 
 final class QueryRunTest extends TestCase
@@ -344,52 +347,74 @@ final class QueryRunTest extends TestCase
         $this->assertFalse($exists);
     }
 
-    /**
-     * @param array<array-key, mixed> $fields
-     * @param array<string, mixed> $options
-     */
-    private function expectFind(array $fields, array $options): Connection
+    /** @return iterable<string, array{string, ?int}> */
+    public static function singleResultQueries(): iterable
     {
-        $collection = $this->createMock(Collection::class);
-        $collection->expects($this->once())->method('find')
-            ->with(['group' => 'even'], $fields, $options)
-            ->willReturnCallback($this->getConnection()->getCollection('customer')->find(...));
-        $db = $this->createStub(Connection::class);
-        $db->method('getCollection')->willReturn($collection);
-        return $db;
+        yield 'one without a limit' => ['one', null];
+        yield 'scalar with a larger limit' => ['scalar', 3];
+        yield 'exists without a limit' => ['exists', null];
     }
 
-    public function testOneLimitsResultsWithoutChangingQuery(): void
+    #[DataProvider('singleResultQueries')]
+    public function testSingleResultQuery(string $method, ?int $limit): void
     {
-        $db = $this->expectFind(['name'], ['sort' => ['status' => SORT_DESC], 'limit' => 1, 'skip' => 2]);
-        $query = (new Query())->from('customer')->where(['group' => 'even'])
-            ->select(['name'])->orderBy(['status' => SORT_DESC])->offset(2);
-        $original = clone $query;
-        $row = $query->one($db);
-        self::assertIsArray($row);
-        self::assertSame('name6', $row['name']);
-        self::assertEquals($original, $query);
-    }
+        $db = $this->getConnection();
+        $manager = $db->manager;
+        self::assertNotNull($manager);
+        $monitor = new class implements CommandSubscriber {
+            public ?object $find = null;
+            public int $documents = 0;
 
-    public function testScalarLimitsResultsWithoutChangingQuery(): void
-    {
-        $db = $this->expectFind(['name', '_id' => false], ['sort' => ['status' => SORT_DESC], 'limit' => 1, 'skip' => 2]);
-        $query = (new Query())->from('customer')->where(['group' => 'even'])
-            ->select(['name'])->orderBy(['status' => SORT_DESC])->limit(3)->offset(2);
-        $original = clone $query;
-        self::assertSame('name6', $query->scalar($db));
-        self::assertEquals($original, $query);
-    }
+            public function commandStarted(CommandStartedEvent $event): void
+            {
+                if ($event->getCommandName() === 'find') {
+                    $this->find = $event->getCommand();
+                }
+            }
 
-    public function testExistsRequestsOnlyOneId(): void
-    {
-        $db = $this->expectFind(['_id'], ['limit' => 1, 'skip' => 2]);
+            public function commandSucceeded(CommandSucceededEvent $event): void
+            {
+                if (in_array($event->getCommandName(), ['find', 'getMore'], true)) {
+                    $cursor = get_object_vars($event->getReply())['cursor'];
+                    $this->documents += count($cursor->firstBatch ?? $cursor->nextBatch);
+                }
+            }
+
+            public function commandFailed(CommandFailedEvent $event): void
+            {
+            }
+        };
 
         $query = (new Query())->from('customer')->where(['group' => 'even'])
-            ->select(['name'])->orderBy(['status' => SORT_DESC])->limit(3)->offset(2);
+            ->select(['name'])->orderBy(['status' => SORT_DESC])->limit($limit)->offset(2);
+        // Clearing orderBy() alone would expose the underlying cursor sort.
+        $query->options(['sort' => ['name' => SORT_ASC]]);
         $original = clone $query;
-        self::assertTrue($query->exists($db));
+        $manager->addSubscriber($monitor);
+        try {
+            $result = $query->$method($db);
+        } finally {
+            $manager->removeSubscriber($monitor);
+        }
+
+        self::assertSame(1, $monitor->documents);
+        $find = $monitor->find;
+        self::assertInstanceOf(\stdClass::class, $find);
+        self::assertSame(1, $find->limit);
+        self::assertSame(2, $find->skip);
         self::assertEquals($original, $query);
+        if ($method === 'exists') {
+            self::assertTrue($result);
+            self::assertSame(['_id' => true], (array)$find->projection);
+            self::assertObjectNotHasProperty('sort', $find);
+        } else {
+            self::assertSame(['status' => -1], (array)$find->sort);
+            self::assertTrue($find->projection->name);
+            if ($method === 'scalar') {
+                self::assertFalse($find->projection->_id);
+            }
+            self::assertSame('name6', $method === 'one' ? $result['name'] : $result);
+        }
     }
 
     public function testExistsRespectsOffset(): void

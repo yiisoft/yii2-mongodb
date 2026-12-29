@@ -503,6 +503,7 @@ class Query extends Component implements QueryInterface
 
         $query = clone $this;
         $query->select(['_id'])->limit(1)->orderBy([]);
+        unset($query->options['sort']);
 
         return $query->buildCursor($db)->toArray() !== [];
     }
