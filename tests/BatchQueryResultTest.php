@@ -78,7 +78,7 @@ final class BatchQueryResultTest extends TestCase
         $result = $query->batch(2, $db);
         self::assertSame(BatchQueryResult::class, $result::class);
         $this->assertEquals(2, $result->batchSize);
-        $this->assertTrue($result->query === $query);
+        $this->assertSame($result->query, $query);
 
         // normal query
         $query = new Query();
@@ -88,7 +88,7 @@ final class BatchQueryResultTest extends TestCase
         foreach ($batch as $rows) {
             $allRows = array_merge($allRows, $rows);
         }
-        $this->assertEquals(9, count($allRows));
+        $this->assertCount(9, $allRows);
 
         // sorted query
         $query = new Query();
@@ -98,7 +98,7 @@ final class BatchQueryResultTest extends TestCase
         foreach ($batch as $rows) {
             $allRows = array_merge($allRows, $rows);
         }
-        $this->assertEquals(9, count($allRows));
+        $this->assertCount(9, $allRows);
         $this->assertEquals('name1', $allRows[0]['name']);
         $this->assertEquals('name2', $allRows[1]['name']);
         $this->assertEquals('name3', $allRows[2]['name']);
@@ -108,7 +108,7 @@ final class BatchQueryResultTest extends TestCase
         foreach ($batch as $rows) {
             $allRows = array_merge($allRows, $rows);
         }
-        $this->assertEquals(9, count($allRows));
+        $this->assertCount(9, $allRows);
         // reset
         $batch->reset();
 
@@ -120,7 +120,7 @@ final class BatchQueryResultTest extends TestCase
         foreach ($batch as $rows) {
             $allRows = array_merge($allRows, $rows);
         }
-        $this->assertEquals(0, count($allRows));
+        $this->assertCount(0, $allRows);
 
         // query with index
         $query = new Query();
@@ -129,7 +129,7 @@ final class BatchQueryResultTest extends TestCase
         foreach ($query->batch(2, $db) as $rows) {
             $allRows = array_merge($allRows, $rows);
         }
-        $this->assertEquals(9, count($allRows));
+        $this->assertCount(9, $allRows);
         $this->assertEquals('address1', $allRows['name1']['address']);
         $this->assertEquals('address2', $allRows['name2']['address']);
         $this->assertEquals('address3', $allRows['name3']['address']);
@@ -141,7 +141,7 @@ final class BatchQueryResultTest extends TestCase
         foreach ($query->each(100, $db) as $rows) {
             $allRows[] = $rows;
         }
-        $this->assertEquals(9, count($allRows));
+        $this->assertCount(9, $allRows);
         $this->assertEquals('name1', $allRows[0]['name']);
         $this->assertEquals('name2', $allRows[1]['name']);
         $this->assertEquals('name3', $allRows[2]['name']);
@@ -149,11 +149,10 @@ final class BatchQueryResultTest extends TestCase
         // each with key
         $query = new Query();
         $query->from('customer')->orderBy('name')->indexBy('name');
-        $allRows = [];
-        foreach ($query->each(100, $db) as $key => $row) {
-            $allRows[$key] = $row;
-        }
-        $this->assertEquals(9, count($allRows));
+        $allRows = array_map(static function ($row) {
+            return $row;
+        }, iterator_to_array($query->each(100, $db)));
+        $this->assertCount(9, $allRows);
         $this->assertEquals('address1', $allRows['name1']['address']);
         $this->assertEquals('address2', $allRows['name2']['address']);
         $this->assertEquals('address3', $allRows['name3']['address']);
@@ -168,7 +167,7 @@ final class BatchQueryResultTest extends TestCase
         foreach ($query->batch(2, $db) as $models) {
             $customers = array_merge($customers, $models);
         }
-        $this->assertEquals(9, count($customers));
+        $this->assertCount(9, $customers);
         $this->assertEquals('name1', $customers[0]->name);
         $this->assertEquals('name2', $customers[1]->name);
         $this->assertEquals('name3', $customers[2]->name);
@@ -182,9 +181,9 @@ final class BatchQueryResultTest extends TestCase
                 $this->assertTrue($model->isRelationPopulated('orders'));
             }
         }
-        $this->assertEquals(9, count($customers));
-        $this->assertEquals(2, count($customers[0]->orders));
-        $this->assertEquals(2, count($customers[1]->orders));
-        $this->assertEquals(2, count($customers[2]->orders));
+        $this->assertCount(9, $customers);
+        $this->assertCount(2, $customers[0]->orders);
+        $this->assertCount(2, $customers[1]->orders);
+        $this->assertCount(2, $customers[2]->orders);
     }
 }

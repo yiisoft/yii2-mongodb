@@ -95,7 +95,7 @@ final class ActiveRelationTest extends TestCase
         $customer = $order->customer;
         $this->assertTrue($order->isRelationPopulated('customer'));
         $this->assertEquals((string) $customer->_id, (string) $order->customer_id);
-        $this->assertEquals(1, count($order->relatedRecords));
+        $this->assertCount(1, $order->relatedRecords);
 
         $customer = Customer::findOne(['status' => 2]);
         self::assertNotNull($customer);
