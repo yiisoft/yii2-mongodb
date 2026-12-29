@@ -12,6 +12,7 @@ namespace yiiunit\extensions\mongodb;
 
 use PHPUnit\Framework\Attributes\Depends;
 use Yii;
+use yii\base\InvalidConfigException;
 use yii\helpers\FileHelper;
 use yii\helpers\VarDumper;
 use yii\mongodb\ActiveFixture;
@@ -48,7 +49,7 @@ final class ActiveFixtureTest extends TestCase
             ])
             ->onlyMethods(['getData'])
             ->getMock();
-        $fixture->expects(self::once())->method('getData')->willReturn([
+        $fixture->expects($this->once())->method('getData')->willReturn([
             ['name' => 'name1'],
             ['name' => 'name2'],
         ]);
@@ -70,7 +71,7 @@ final class ActiveFixtureTest extends TestCase
             ])
             ->onlyMethods(['getData'])
             ->getMock();
-        $fixture->expects(self::once())->method('getData')->willReturn([
+        $fixture->expects($this->once())->method('getData')->willReturn([
             'customer1' => ['name' => 'name1'],
             ['name' => 'name2'],
         ]);
@@ -107,7 +108,7 @@ final class ActiveFixtureTest extends TestCase
             ])
             ->onlyMethods(['getData'])
             ->getMock();
-        $fixture->expects(self::once())->method('getData')->willReturn([
+        $fixture->expects($this->once())->method('getData')->willReturn([
             // empty
         ]);
 
@@ -193,7 +194,7 @@ PHP;
 
     public function testMissingCollection(): void
     {
-        $this->expectException(\yii\base\InvalidConfigException::class);
+        $this->expectException(InvalidConfigException::class);
         new ActiveFixture(['db' => $this->getConnection()]);
     }
 }

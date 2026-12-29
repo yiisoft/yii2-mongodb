@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\log;
 
+use Error;
 use yii\log\Logger;
 use yii\mongodb\log\MongoDbTarget;
 use yiiunit\extensions\mongodb\TestCase;
@@ -74,7 +75,7 @@ final class MongoDbTargetTest extends TestCase
     {
         $target = $this->createLogTarget();
         $target->messages = [
-            [new \Error('broken'), Logger::LEVEL_ERROR, 'error', time()],
+            [new Error('broken'), Logger::LEVEL_ERROR, 'error', time()],
             [['item' => 42], Logger::LEVEL_INFO, 'context', time()],
         ];
         $target->export();

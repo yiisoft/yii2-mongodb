@@ -64,7 +64,7 @@ final class ActiveDataProviderTest extends TestCase
             'db' => $this->getConnection(),
         ]);
         $models = $provider->getModels();
-        $this->assertEquals(10, count($models));
+        $this->assertCount(10, $models);
 
         $provider = new ActiveDataProvider([
             'query' => $query,
@@ -74,7 +74,7 @@ final class ActiveDataProviderTest extends TestCase
             ]
         ]);
         $models = $provider->getModels();
-        $this->assertEquals(5, count($models));
+        $this->assertCount(5, $models);
     }
 
     public function testActiveQuery(): void
@@ -83,7 +83,7 @@ final class ActiveDataProviderTest extends TestCase
             'query' => Customer::find()->orderBy('id ASC'),
         ]);
         $models = $provider->getModels();
-        $this->assertEquals(10, count($models));
+        $this->assertCount(10, $models);
         self::assertInstanceOf(Customer::class, $models[0]);
         $keys = $provider->getKeys();
         self::assertInstanceOf(ObjectID::class, $keys[0]);
@@ -95,6 +95,6 @@ final class ActiveDataProviderTest extends TestCase
             ]
         ]);
         $models = $provider->getModels();
-        $this->assertEquals(5, count($models));
+        $this->assertCount(5, $models);
     }
 }

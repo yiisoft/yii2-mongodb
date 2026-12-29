@@ -61,7 +61,7 @@ final class UploadTest extends TestCase
 
         $upload = $collection->createUpload();
 
-        $resource = fopen(__FILE__, 'r');
+        $resource = fopen(__FILE__, 'rb');
 
         self::assertIsResource($resource);
         $document = $upload->addStream($resource)->complete();

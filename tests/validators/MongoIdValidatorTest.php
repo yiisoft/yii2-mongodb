@@ -10,8 +10,10 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\validators;
 
+use ArrayObject;
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
+use yii\base\InvalidConfigException;
 use yii\base\Model;
 use yii\mongodb\validators\MongoIdValidator;
 use yiiunit\extensions\mongodb\TestCase;
@@ -41,7 +43,7 @@ final class MongoIdValidatorTest extends TestCase
         $model = new MongoIdTestModel();
         $validator = new MongoIdValidator(['attributes' => ['id']]);
         $validators = $model->getValidators();
-        self::assertInstanceOf(\ArrayObject::class, $validators);
+        self::assertInstanceOf(ArrayObject::class, $validators);
         $validators->append($validator);
 
         $model->id = 'id';
@@ -58,7 +60,7 @@ final class MongoIdValidatorTest extends TestCase
         $model = new MongoIdTestModel();
         $validator = new MongoIdValidator(['attributes' => ['id']]);
         $validators = $model->getValidators();
-        self::assertInstanceOf(\ArrayObject::class, $validators);
+        self::assertInstanceOf(ArrayObject::class, $validators);
         $validators->append($validator);
 
         $validator->forceFormat = null;
@@ -84,7 +86,7 @@ final class MongoIdValidatorTest extends TestCase
     {
         $model = new MongoIdTestModel(['id' => new ObjectID()]);
         $validator = new MongoIdValidator(['forceFormat' => 'invalid']);
-        $this->expectException(\yii\base\InvalidConfigException::class);
+        $this->expectException(InvalidConfigException::class);
         $validator->validateAttribute($model, 'id');
     }
 }

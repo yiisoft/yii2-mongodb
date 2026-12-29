@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\rbac;
 
+use yii\base\InvalidCallException;
+use yii\base\InvalidParamException;
 use yii\caching\ArrayCache;
 use yii\rbac\Item;
 use yii\rbac\Permission;
@@ -18,6 +20,7 @@ use yii\mongodb\rbac\MongoDbManager;
 use yiiunit\extensions\mongodb\data\rbac\ActionRule;
 use yiiunit\extensions\mongodb\data\rbac\AuthorRule;
 use yiiunit\extensions\mongodb\TestCase;
+use yii\rbac\Rule;
 
 final class MongoDbManagerTest extends TestCase
 {
@@ -97,20 +100,20 @@ final class MongoDbManagerTest extends TestCase
         self::assertSame([], $this->auth->getPermissionsByUser(''));
         self::assertSame([], $this->auth->getRolesByUser(''));
         self::assertSame([], $this->auth->getUserIdsByRole(''));
-        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->expectException(InvalidParamException::class);
         $this->auth->getChildRoles('missing');
     }
 
     public function testRoleCannotBeItsOwnParent(): void
     {
         $role = $this->auth->createRole('admin');
-        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->expectException(InvalidParamException::class);
         $this->auth->addChild($role, $role);
     }
 
     public function testPermissionCannotContainRole(): void
     {
-        $this->expectException(\yii\base\InvalidParamException::class);
+        $this->expectException(InvalidParamException::class);
         $this->auth->addChild($this->auth->createPermission('view'), $this->auth->createRole('reader'));
     }
 
@@ -121,7 +124,7 @@ final class MongoDbManagerTest extends TestCase
         $this->auth->add($parent);
         $this->auth->add($child);
         $this->auth->addChild($parent, $child);
-        $this->expectException(\yii\base\InvalidCallException::class);
+        $this->expectException(InvalidCallException::class);
         $this->auth->addChild($child, $parent);
     }
 
@@ -175,7 +178,7 @@ final class MongoDbManagerTest extends TestCase
         $this->prepareData();
 
         $rule = $this->auth->getRule('isAuthor');
-        $this->assertInstanceOf('yii\rbac\Rule', $rule);
+        $this->assertInstanceOf(Rule::class, $rule);
         $this->assertEquals('isAuthor', $rule->name);
 
         $rule = $this->auth->getRule('nonExisting');
@@ -368,7 +371,7 @@ final class MongoDbManagerTest extends TestCase
         $this->prepareData();
         $permissions = $this->auth->getPermissionsByRole('admin');
         $expectedPermissions = ['createPost', 'updatePost', 'readPost', 'updateAnyPost'];
-        $this->assertEquals(count($expectedPermissions), count($permissions));
+        $this->assertSameSize($expectedPermissions, $permissions);
         foreach ($expectedPermissions as $permissionName) {
             self::assertSame($permissionName, $permissions[$permissionName]->name);
         }
@@ -379,7 +382,7 @@ final class MongoDbManagerTest extends TestCase
         $this->prepareData();
         $permissions = $this->auth->getPermissionsByUser('author B');
         $expectedPermissions = ['deletePost', 'createPost', 'updatePost', 'readPost'];
-        $this->assertEquals(count($expectedPermissions), count($permissions));
+        $this->assertSameSize($expectedPermissions, $permissions);
         foreach ($expectedPermissions as $permissionName) {
             self::assertSame($permissionName, $permissions[$permissionName]->name);
         }
@@ -418,11 +421,11 @@ final class MongoDbManagerTest extends TestCase
 
         $roles = $this->auth->getChildRoles('withoutChildren');
         $this->assertCount(1, $roles);
-        $this->assertTrue(reset($roles)->name === 'withoutChildren');
+        $this->assertSame('withoutChildren', reset($roles)->name);
 
         $roles = $this->auth->getChildRoles('reader');
         $this->assertCount(1, $roles);
-        $this->assertTrue(reset($roles)->name === 'reader');
+        $this->assertSame('reader', reset($roles)->name);
 
         $roles = $this->auth->getChildRoles('author');
         $this->assertCount(2, $roles);
