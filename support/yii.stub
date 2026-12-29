@@ -8,6 +8,8 @@ namespace yii\db;
 
 class Connection {}
 
+interface ActiveRecordInterface {}
+
 // Yii's query interfaces are shared by SQL and non-SQL drivers.
 /** @template TConnection of object = Connection */
 interface QueryInterface
@@ -64,6 +66,12 @@ abstract class BaseActiveFixture
 {
     /** @var class-string|null */
     public $modelClass;
+
+    /**
+     * @param string $name
+     * @return \yii\db\ActiveRecordInterface|null
+     */
+    public function getModel($name) {}
 }
 
 namespace yii\web;

@@ -71,7 +71,7 @@ final class ActiveFixtureTest extends TestCase
             ->onlyMethods(['getData'])
             ->getMock();
         $fixture->expects(self::once())->method('getData')->willReturn([
-            ['name' => 'name1'],
+            'customer1' => ['name' => 'name1'],
             ['name' => 'name2'],
         ]);
 
@@ -79,6 +79,17 @@ final class ActiveFixtureTest extends TestCase
 
         $rows = $this->findAll($this->getConnection()->getCollection(Customer::collectionName()));
         $this->assertCount(2, $rows);
+
+        $previousDb = Customer::$db;
+        Customer::$db = $this->getConnection();
+        try {
+            $customer = $fixture->getModel('customer1');
+        } finally {
+            Customer::$db = $previousDb;
+        }
+        self::assertInstanceOf(Customer::class, $customer);
+        self::assertSame('name1', $customer->name);
+        self::assertEquals($customer->_id, $fixture->data['customer1']['_id']);
     }
 
     /**

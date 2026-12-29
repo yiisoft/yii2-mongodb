@@ -4,6 +4,7 @@ Yii Framework 2 mongodb extension Change Log
 3.1.0 under development
 -----------------------
 
+- Bug #312: Keep generated `_id` values in `ActiveFixture::load()` so models can be retrieved by alias (Lisio)
 - Enh #427: Require ext-mongodb 2.6.0 and MongoDB server 4.4 or later (@s1lver)
 - Enh #427: The minimum supported PHP version is 8.3 (@s1lver)
 - Enh #427: Raise the minimum required Yii version from 2.0.54 to 2.0.56 (@s1lver)
