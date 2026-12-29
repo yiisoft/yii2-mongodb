@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace yii\mongodb;
 
 use yii\base\BaseObject;
+use yii\base\InvalidArgumentException;
 use Yii;
 
 /**
@@ -47,9 +48,15 @@ class Database extends BaseObject
      * @param string $name collection name
      * @param bool $refresh whether to reload the collection instance even if it is found in the cache.
      * @return Collection Mongo collection instance.
+     * @throws InvalidArgumentException if the collection name is empty.
      */
     public function getCollection($name, $refresh = false)
     {
+        // `null` comes from a query without `from()`
+        if ((string) $name === '') {
+            throw new InvalidArgumentException('Collection name cannot be empty.');
+        }
+
         if ($refresh || !array_key_exists($name, $this->_collections)) {
             $this->_collections[$name] = $this->selectCollection($name);
         }

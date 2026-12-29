@@ -13,6 +13,7 @@ namespace yiiunit\extensions\mongodb;
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
 use MongoDB\Driver\Cursor;
+use yii\base\InvalidArgumentException;
 use yii\helpers\ArrayHelper;
 
 final class CommandTest extends TestCase
@@ -157,6 +158,29 @@ final class CommandTest extends TestCase
         $rows = $cursor->toArray();
         $this->assertCount(1, $rows);
         $this->assertEquals('John', $rows[0]['name']);
+    }
+
+    public function testFindWithEmptyCollectionName(): void
+    {
+        $command = $this->getConnection()->createCommand();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Collection name cannot be empty.');
+        $command->find('', []);
+    }
+
+    public function testFindWithZeroCollectionName(): void
+    {
+        $connection = $this->getConnection();
+
+        try {
+            $connection->getCollection('0')->insert(['name' => 'John']);
+
+            $this->assertCount(1, $connection->getCollection('0')->find()->toArray());
+            $this->assertCount(1, $connection->createCommand()->find('0', [])->toArray());
+        } finally {
+            $this->dropCollection('0');
+        }
     }
 
     #[Depends('testBatchInsert')]
