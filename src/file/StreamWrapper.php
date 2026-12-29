@@ -299,8 +299,10 @@ class StreamWrapper extends BaseObject
 
         switch ($mode) {
             case 'r':
+            case 'rb':
                 return $this->prepareDownload();
             case 'w':
+            case 'wb':
                 return $this->prepareUpload();
         }
         return false;
