@@ -12,6 +12,8 @@ namespace yiiunit\extensions\mongodb;
 
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
+use yii\mongodb\Collection;
+use yii\mongodb\Connection;
 use yii\mongodb\Query;
 
 final class QueryRunTest extends TestCase
@@ -340,6 +342,61 @@ final class QueryRunTest extends TestCase
             ->where(['name' => 'un-existing-name'])
             ->exists($connection);
         $this->assertFalse($exists);
+    }
+
+    /**
+     * @param array<array-key, mixed> $fields
+     * @param array<string, mixed> $options
+     */
+    private function expectFind(array $fields, array $options): Connection
+    {
+        $collection = $this->createMock(Collection::class);
+        $collection->expects($this->once())->method('find')
+            ->with(['group' => 'even'], $fields, $options)
+            ->willReturnCallback($this->getConnection()->getCollection('customer')->find(...));
+        $db = $this->createStub(Connection::class);
+        $db->method('getCollection')->willReturn($collection);
+        return $db;
+    }
+
+    public function testOneLimitsResultsWithoutChangingQuery(): void
+    {
+        $db = $this->expectFind(['name'], ['sort' => ['status' => SORT_DESC], 'limit' => 1, 'skip' => 2]);
+        $query = (new Query())->from('customer')->where(['group' => 'even'])
+            ->select(['name'])->orderBy(['status' => SORT_DESC])->offset(2);
+        $original = clone $query;
+        $row = $query->one($db);
+        self::assertIsArray($row);
+        self::assertSame('name6', $row['name']);
+        self::assertEquals($original, $query);
+    }
+
+    public function testScalarLimitsResultsWithoutChangingQuery(): void
+    {
+        $db = $this->expectFind(['name', '_id' => false], ['sort' => ['status' => SORT_DESC], 'limit' => 1, 'skip' => 2]);
+        $query = (new Query())->from('customer')->where(['group' => 'even'])
+            ->select(['name'])->orderBy(['status' => SORT_DESC])->limit(3)->offset(2);
+        $original = clone $query;
+        self::assertSame('name6', $query->scalar($db));
+        self::assertEquals($original, $query);
+    }
+
+    public function testExistsRequestsOnlyOneId(): void
+    {
+        $db = $this->expectFind(['_id'], ['limit' => 1, 'skip' => 2]);
+
+        $query = (new Query())->from('customer')->where(['group' => 'even'])
+            ->select(['name'])->orderBy(['status' => SORT_DESC])->limit(3)->offset(2);
+        $original = clone $query;
+        self::assertTrue($query->exists($db));
+        self::assertEquals($original, $query);
+    }
+
+    public function testExistsRespectsOffset(): void
+    {
+        $query = (new Query())->from('customer')->where(['group' => 'even']);
+        self::assertTrue($query->offset(4)->exists($this->getConnection()));
+        self::assertFalse($query->offset(5)->exists($this->getConnection()));
     }
 
     public function testModify(): void
