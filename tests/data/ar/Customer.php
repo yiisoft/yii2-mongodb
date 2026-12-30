@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\data\ar;
 
-use LogicException;
 use MongoDB\BSON\Binary;
 use MongoDB\BSON\ObjectID;
 use MongoDB\BSON\Regex;
@@ -19,6 +18,7 @@ use yii\mongodb\ActiveQuery;
 use yiiunit\extensions\mongodb\data\ar\file\CustomerFile;
 
 /**
+ * @method ActiveQuery hasMany($class, $link)
  * @property ObjectID|string $_id
  * @property-read CustomerOrder[] $orders
  * @property-read CustomerFile|null $file
@@ -53,16 +53,9 @@ class Customer extends ActiveRecord
         ];
     }
 
-    /**
-     * @return ActiveQuery
-     */
     public function getOrders(): ActiveQuery
     {
-        $query = $this->hasMany(CustomerOrder::class, ['customer_id' => '_id']);
-        if (!$query instanceof ActiveQuery) {
-            throw new LogicException("Expected a MongoDB relation.");
-        }
-        return $query;
+        return $this->hasMany(CustomerOrder::class, ['customer_id' => '_id']);
     }
 
     public function getFile(): ActiveQueryInterface
