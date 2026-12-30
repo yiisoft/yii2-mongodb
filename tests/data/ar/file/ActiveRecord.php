@@ -10,18 +10,21 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\data\ar\file;
 
+use LogicException;
+use yii\mongodb\Connection;
+
 /**
  * Test Mongo ActiveRecord
  */
 class ActiveRecord extends \yii\mongodb\file\ActiveRecord
 {
-    public static ?\yii\mongodb\Connection $db = null;
+    public static ?Connection $db = null;
 
     /**
      * {@inheritdoc}
      */
-    public static function getDb(): \yii\mongodb\Connection
+    public static function getDb(): Connection
     {
-        return self::$db ?? throw new \LogicException('Test database is not configured.');
+        return self::$db ?? throw new LogicException('Test database is not configured.');
     }
 }

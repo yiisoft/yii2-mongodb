@@ -10,8 +10,10 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\data\ar;
 
+use MongoDB\BSON\ObjectID;
+
 /**
- * @property \MongoDB\BSON\ObjectID|string $_id
+ * @property ObjectID|string $_id
  * @property string $name
  * @property float $price
  */

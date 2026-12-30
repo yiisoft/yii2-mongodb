@@ -10,10 +10,13 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\data\ar;
 
+use MongoDB\BSON\ObjectID;
+use yii\db\ActiveQueryInterface;
+
 /**
- * @property \MongoDB\BSON\ObjectID|string $_id
+ * @property ObjectID|string $_id
  * @property int $number
- * @property \MongoDB\BSON\ObjectID $customer_id
+ * @property ObjectID $customer_id
  * @property array<array-key, mixed> $item_ids
  * @property-read Customer $customer
  * @property-read Item[] $items
@@ -35,12 +38,12 @@ class CustomerOrder extends ActiveRecord
         ];
     }
 
-    public function getCustomer(): \yii\db\ActiveQueryInterface
+    public function getCustomer(): ActiveQueryInterface
     {
         return $this->hasOne(Customer::class, ['_id' => 'customer_id']);
     }
 
-    public function getItems(): \yii\db\ActiveQueryInterface
+    public function getItems(): ActiveQueryInterface
     {
         return $this->hasMany(Item::class, ['_id' => 'item_ids']);
     }

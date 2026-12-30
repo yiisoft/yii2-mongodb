@@ -10,13 +10,16 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb;
 
+use MongoDB\BSON\MinKey;
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\Binary;
 use MongoDB\BSON\ObjectID;
 use MongoDB\BSON\Regex;
+use yii\base\InvalidConfigException;
 use yiiunit\extensions\mongodb\data\ar\ActiveRecord;
 use yiiunit\extensions\mongodb\data\ar\Customer;
 use yiiunit\extensions\mongodb\data\ar\Animal;
+use yiiunit\extensions\mongodb\data\ar\CustomerQuery;
 use yiiunit\extensions\mongodb\data\ar\Dog;
 use yiiunit\extensions\mongodb\data\ar\Cat;
 
@@ -66,13 +69,13 @@ final class ActiveRecordTest extends TestCase
     {
         // find one
         $result = Customer::find();
-        self::assertSame(\yiiunit\extensions\mongodb\data\ar\CustomerQuery::class, $result::class);
+        self::assertSame(CustomerQuery::class, $result::class);
         $customer = $result->one();
         self::assertInstanceOf(Customer::class, $customer);
 
         // find all
         $customers = Customer::find()->all();
-        $this->assertEquals(10, count($customers));
+        $this->assertCount(10, $customers);
         self::assertInstanceOf(Customer::class, $customers[0]);
         self::assertInstanceOf(Customer::class, $customers[1]);
 
@@ -203,7 +206,7 @@ final class ActiveRecordTest extends TestCase
         $ret = Customer::deleteAll(['name' => 'new name']);
         $this->assertEquals(1, $ret);
         $records = Customer::find()->where(['name' => 'new name'])->all();
-        $this->assertEquals(0, count($records));
+        $this->assertCount(0, $records);
     }
 
     public function testUpdateAllCounters(): void
@@ -304,7 +307,7 @@ final class ActiveRecordTest extends TestCase
             ->select(['name' => true, '_id' => false])
             ->andWhere(['status' => -1])
             ->scalar($connection);
-        $this->assertSame(false, $result);
+        $this->assertFalse($result);
 
         $result = Customer::find()
             ->select(['name'])
@@ -393,11 +396,11 @@ final class ActiveRecordTest extends TestCase
         (new Dog())->save(false);
 
         $animal = Animal::find()->where(['type' => Dog::class])->one();
-        self::assertInstanceOf(\yiiunit\extensions\mongodb\data\ar\Dog::class, $animal);
+        self::assertInstanceOf(Dog::class, $animal);
         $this->assertEquals('bark', $animal->getDoes());
 
         $animal = Animal::find()->where(['type' => Cat::class])->one();
-        self::assertInstanceOf(\yiiunit\extensions\mongodb\data\ar\Cat::class, $animal);
+        self::assertInstanceOf(Cat::class, $animal);
         $this->assertEquals('meow', $animal->getDoes());
     }
 
@@ -417,7 +420,7 @@ final class ActiveRecordTest extends TestCase
         $this->assertEquals($record->attributes, $record->toArray([], [], false));
 
         $array = $record->toArray([], [], true);
-        $this->assertTrue(is_string($array['_id']));
+        $this->assertIsString($array['_id']);
         $this->assertEquals('/[a-z]@[a-z]/i', $array['email']);
         $this->assertEquals('abcdef', $array['address']);
         $this->assertEquals('Test Binary', $array['file_id']);
@@ -459,13 +462,13 @@ final class ActiveRecordTest extends TestCase
             ->from('customer')
             ->emulateExecution()
             ->one();
-        $this->assertSame(null, $row);
+        $this->assertNull($row);
 
         $exists = Customer::find()
             ->from('customer')
             ->emulateExecution()
             ->exists();
-        $this->assertSame(false, $exists);
+        $this->assertFalse($exists);
 
         $count = Customer::find()
             ->from('customer')
@@ -489,20 +492,20 @@ final class ActiveRecordTest extends TestCase
             ->from('customer')
             ->emulateExecution()
             ->max('id');
-        $this->assertSame(null, $max);
+        $this->assertNull($max);
 
         $min = Customer::find()
             ->from('customer')
             ->emulateExecution()
             ->min('id');
-        $this->assertSame(null, $min);
+        $this->assertNull($min);
 
         $scalar = Customer::find()
             ->select(['id'])
             ->from('customer')
             ->emulateExecution()
             ->scalar();
-        $this->assertSame(null, $scalar);
+        $this->assertNull($scalar);
 
         $column = Customer::find()
             ->select(['id'])
@@ -516,7 +519,7 @@ final class ActiveRecordTest extends TestCase
             ->from('customer')
             ->emulateExecution()
             ->modify(['name' => 'new name']);
-        $this->assertSame(null, $row);
+        $this->assertNull($row);
 
         $values = Customer::find()
             ->select(['id'])
@@ -529,7 +532,7 @@ final class ActiveRecordTest extends TestCase
     public function testMissingAttributeDeclaration(): void
     {
         $record = new class extends \yii\mongodb\ActiveRecord {};
-        $this->expectException(\yii\base\InvalidConfigException::class);
+        $this->expectException(InvalidConfigException::class);
         $record->attributes();
     }
 
@@ -543,7 +546,7 @@ final class ActiveRecordTest extends TestCase
     public function testNestedBsonValues(): void
     {
         $record = new Customer();
-        $record->address = ['info' => (object) ['city' => 'Paris'], 'limits' => [new \MongoDB\BSON\MinKey()]];
+        $record->address = ['info' => (object) ['city' => 'Paris'], 'limits' => [new MinKey()]];
         $data = $record->toArray();
         self::assertSame(['city' => 'Paris'], $data['address']['info']);
         self::assertSame([[]], $data['address']['limits']);

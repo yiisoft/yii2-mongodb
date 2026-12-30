@@ -76,13 +76,13 @@ final class ActiveRelationTest extends TestCase
         $this->assertTrue($customer->isRelationPopulated('file'));
         self::assertInstanceOf(CustomerFile::class, $file);
         $this->assertEquals((string) $file->_id, (string) $customer->file_id);
-        $this->assertEquals(1, count($customer->relatedRecords));
+        $this->assertCount(1, $customer->relatedRecords);
     }
 
     public function testFindEager(): void
     {
         $customers = Customer::find()->with('file')->all();
-        $this->assertEquals(5, count($customers));
+        $this->assertCount(5, $customers);
         self::assertInstanceOf(Customer::class, $customers[0]);
         self::assertInstanceOf(Customer::class, $customers[1]);
         $this->assertTrue($customers[0]->isRelationPopulated('file'));

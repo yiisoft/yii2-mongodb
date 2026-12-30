@@ -33,7 +33,7 @@ final class DownloadTest extends TestCase
         $document = $upload->addContent('test content')->complete();
 
         $download = $collection->createDownload($document);
-        $stream = fopen('php://temp', 'w+');
+        $stream = fopen('php://temp', 'wb+');
         self::assertIsResource($stream);
         $download->toStream($stream);
 
@@ -72,7 +72,7 @@ final class DownloadTest extends TestCase
         $this->assertEquals('2345', $download->substr(12, 4), 'Unable to read part of chunk');
         $this->assertEquals('89012345678901', $download->substr(8, 14), 'Unable to read from different chunks');
         $this->assertEquals('56789', $download->substr(25, 10), 'Unable handle read out of length');
-        $this->assertEquals(false, $download->substr(100, 10), 'No fail on read out of file');
+        $this->assertFalse($download->substr(100, 10), 'No fail on read out of file');
         $this->assertEquals('2345678', $download->substr(-8, 7), 'Unable to use negative start');
         $this->assertEquals('234567', $download->substr(22, -2), 'Unable to use negative length');
     }

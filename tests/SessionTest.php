@@ -13,6 +13,8 @@ namespace yiiunit\extensions\mongodb;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use yii\console\ErrorHandler;
+use yii\mongodb\Exception;
 use yii\mongodb\Session;
 use yii\helpers\ArrayHelper;
 use yiiunit\extensions\mongodb\data\session\DelegatingSessionHandler;
@@ -49,7 +51,7 @@ final class SessionTest extends TestCase
     {
         $session = $this->createSession();
 
-        $id = uniqid();
+        $id = uniqid('', true);
         $data = [
             'name' => 'value'
         ];
@@ -84,7 +86,7 @@ final class SessionTest extends TestCase
     {
         $session = $this->createSession();
 
-        $id = uniqid();
+        $id = uniqid('', true);
         $data = [
             'name' => 'value'
         ];
@@ -103,7 +105,7 @@ final class SessionTest extends TestCase
     {
         $session = $this->createSession();
 
-        $id = uniqid();
+        $id = uniqid('', true);
         $data = [
             'name' => 'value'
         ];
@@ -114,7 +116,7 @@ final class SessionTest extends TestCase
         $this->assertEquals($dataSerialized, $sessionData, 'Unable to read session!');
 
         $collection = $this->getConnection()->getCollection($session->sessionCollection);
-        list($row) = $this->findAll($collection);
+        [$row] = $this->findAll($collection);
         $newRow = $row;
         $newRow['expire'] = time() - 1;
         unset($newRow['_id']);
@@ -129,7 +131,7 @@ final class SessionTest extends TestCase
     {
         $session = $this->createSession();
 
-        $id = uniqid();
+        $id = uniqid('', true);
         $this->assertFalse($session->sessionIdExists($id));
         $session->writeSession($id, 'session data');
         $this->assertTrue($session->sessionIdExists($id));
@@ -147,12 +149,12 @@ final class SessionTest extends TestCase
         $collection = $this->getConnection()->getCollection($session->sessionCollection);
         $collection->batchInsert([
             [
-                'id' => uniqid(),
+                'id' => uniqid('', true),
                 'expire' => time() + 10,
                 'data' => 'actual',
             ],
             [
-                'id' => uniqid(),
+                'id' => uniqid('', true),
                 'expire' => time() - 10,
                 'data' => 'expired',
             ],
@@ -167,7 +169,7 @@ final class SessionTest extends TestCase
     public function testWriteCustomField(): void
     {
         $session = $this->createSession();
-        $session->writeCallback = function ($session) {
+        $session->writeCallback = static function ($session) {
             return [
                 'user_id' => 15
             ];
@@ -301,8 +303,8 @@ final class SessionTest extends TestCase
     #[RunInSeparateProcess]
     public function testFailedWriteReportsDatabaseError(): void
     {
-        $handler = $this->createMock(\yii\console\ErrorHandler::class);
-        $handler->expects(self::once())->method('handleException')->with(self::isInstanceOf(\yii\mongodb\Exception::class));
+        $handler = $this->createMock(ErrorHandler::class);
+        $handler->expects($this->once())->method('handleException')->with(self::isInstanceOf(Exception::class));
         $this->mockApplication(['components' => ['errorHandler' => $handler]]);
         $this->getConnection()->getDatabase()->createCollection(self::$sessionCollection, ['validator' => ['required' => ['$exists' => true]]]);
         self::assertFalse($this->createSession()->writeSession('id', 'payload'));

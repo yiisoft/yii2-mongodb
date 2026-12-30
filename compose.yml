@@ -10,6 +10,7 @@ services:
       - .:/app # Mount source-code for development
     environment:
       MONGODB_DSN: ${MONGODB_DSN:-mongodb://mongodb:27017/yii2test}
+      PHP_ENABLE_XDEBUG: "1"
       XDEBUG_MODE: ${XDEBUG_MODE:-coverage} # Setup "debug" to enable debugging
       XDEBUG_CONFIG: "client_host=host.docker.internal"
       XDEBUG_TRIGGER: ${XDEBUG_TRIGGER:-yes}
@@ -20,7 +21,7 @@ services:
         apt-get update && apt-get install -y --no-install-recommends libssl-dev || exit 1;
         PHP_INI_SCAN_DIR= pecl install -f mongodb-2.6.0 || exit 1;
       fi;
-      docker-php-ext-enable xdebug mongodb;
+      docker-php-ext-enable mongodb;
       apache2-foreground"
     depends_on:
       mongodb:

@@ -10,13 +10,20 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb\file;
 
+use MongoDB\BSON\Binary;
 use MongoDB\BSON\ObjectId;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use stdClass;
+use UnexpectedValueException;
 use yii\base\InvalidConfigException;
 use yii\base\InvalidParamException;
+use yii\base\ModelEvent;
 use yii\db\StaleObjectException;
 use yii\mongodb\Exception;
 use yii\mongodb\file\ActiveRecord;
+use yii\mongodb\file\Cursor;
+use yii\mongodb\file\Download;
 use yii\mongodb\file\Query;
 use yii\web\UploadedFile;
 use yiiunit\extensions\mongodb\TestCase;
@@ -65,10 +72,10 @@ final class GridFsTest extends TestCase
         self::assertIsResource($out);
         try {
             $row = $collection->find(['_id' => $id])->toArray()[0];
-            self::assertInstanceOf(\stdClass::class, $row);
-            $download = new \yii\mongodb\file\Download(['collection' => $collection, 'document' => $row]);
+            self::assertInstanceOf(stdClass::class, $row);
+            $download = new Download(['collection' => $collection, 'document' => $row]);
             self::assertSame('file.txt', $download->getFilename());
-            $this->expectException(\UnexpectedValueException::class);
+            $this->expectException(UnexpectedValueException::class);
             match ($operation) {
                 'remove' => $collection->remove(['_id' => $id]),
                 'toStream' => $download->toStream($out),
@@ -84,7 +91,7 @@ final class GridFsTest extends TestCase
     {
         $collection = Attachment::getCollection();
         $collection->insertFileContent('one');
-        $inner = new class($collection, $collection->find()->getInnerIterator()) extends \yii\mongodb\file\Cursor {
+        $inner = new class($collection, $collection->find()->getInnerIterator()) extends Cursor {
             public string $label;
 
             public function namespaceName(): string
@@ -92,7 +99,7 @@ final class GridFsTest extends TestCase
                 return $this->collection->getFullName();
             }
         };
-        $cursor = new \yii\mongodb\file\Cursor($collection, $inner);
+        $cursor = new Cursor($collection, $inner);
         $cursor->__set('label', 'files');
         self::assertSame('files', $inner->label);
         self::assertTrue($cursor->__isset('label'));
@@ -140,7 +147,7 @@ final class GridFsTest extends TestCase
     {
         $collection = Attachment::getCollection();
         $download = $collection->createDownload($collection->insertFileContent('contents'));
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         @$download->toFile($this->ensureTestFilePath());
     }
 
@@ -152,7 +159,7 @@ final class GridFsTest extends TestCase
         $collection = Attachment::getCollection();
         $download = $collection->createDownload($collection->insertFileContent('contents'));
         stream_wrapper_unregister($protocol);
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         @$download->toResource();
     }
 
@@ -223,7 +230,7 @@ final class GridFsTest extends TestCase
         for ($i = 0; $i < 202; ++$i) {
             $id = new ObjectId();
             $files[] = ['_id' => $id, 'batch' => $i < 201, 'length' => 1, 'chunkSize' => 1];
-            $chunks[] = ['files_id' => $id, 'n' => 0, 'data' => new \MongoDB\BSON\Binary('x', 0)];
+            $chunks[] = ['files_id' => $id, 'n' => 0, 'data' => new Binary('x', 0)];
         }
         $collection->getFileCollection()->batchInsert($files);
         $collection->getChunkCollection()->batchInsert($chunks);
@@ -232,14 +239,14 @@ final class GridFsTest extends TestCase
         self::assertSame('x', $collection->createDownload($id)->toString());
         $cursor = $collection->find();
         $cursor->setTypeMap(['root' => 'object']);
-        self::assertInstanceOf(\stdClass::class, $cursor->toArray()[0]);
+        self::assertInstanceOf(stdClass::class, $cursor->toArray()[0]);
     }
 
     public function testMetadataLockAndCancellation(): void
     {
         $record = new Attachment();
         self::assertNull($record->getFileContent());
-        $cancel = static function (\yii\base\ModelEvent $event): void {
+        $cancel = static function (ModelEvent $event): void {
             $event->isValid = false;
         };
         $record->on(ActiveRecord::EVENT_BEFORE_INSERT, $cancel);
@@ -269,7 +276,7 @@ final class GridFsTest extends TestCase
     {
         foreach (['writeFile', 'getFileResource', 'getFileContent', 'insert'] as $method) {
             yield "$method missing" => [$method, __DIR__ . '/does-not-exist'];
-            yield "$method invalid" => [$method, new \stdClass()];
+            yield "$method invalid" => [$method, new stdClass()];
             if ($method === 'writeFile' || $method === 'getFileResource') {
                 yield "$method unset" => [$method, null];
             }

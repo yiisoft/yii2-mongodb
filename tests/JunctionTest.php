@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb;
 
+use yii\db\ActiveQueryInterface;
 use yii\mongodb\ActiveQuery;
 use yii\mongodb\ActiveRecord;
 use yii\mongodb\file\ActiveQuery as FileQuery;
@@ -85,12 +86,12 @@ final class Folder extends ActiveRecord
         return ['_id', 'parent', 'name'];
     }
 
-    public function getChildren(): \yii\db\ActiveQueryInterface
+    public function getChildren(): ActiveQueryInterface
     {
         return $this->hasMany(self::class, ['parent' => '_id']);
     }
 
-    public function getAncestor(): \yii\db\ActiveQueryInterface
+    public function getAncestor(): ActiveQueryInterface
     {
         return $this->hasOne(self::class, ['_id' => 'parent']);
     }
@@ -106,7 +107,7 @@ final class Asset extends FileRecord
         return [...parent::attributes(), 'folder', 'parent'];
     }
 
-    public function getOwner(): \yii\db\ActiveQueryInterface
+    public function getOwner(): ActiveQueryInterface
     {
         return $this->hasOne(Folder::class, ['_id' => 'folder']);
     }

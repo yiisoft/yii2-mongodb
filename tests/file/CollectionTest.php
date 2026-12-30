@@ -13,6 +13,8 @@ namespace yiiunit\extensions\mongodb\file;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
 use MongoDB\BSON\ObjectID;
+use yii\mongodb\Collection;
+use yii\mongodb\Database;
 use yii\mongodb\file\Cursor;
 use yii\mongodb\file\Download;
 use yiiunit\extensions\mongodb\TestCase;
@@ -33,16 +35,16 @@ final class CollectionTest extends TestCase
     {
         $collection = $this->getConnection()->getFileCollection();
         $chunkCollection = $collection->getChunkCollection();
-        self::assertSame(\yii\mongodb\Collection::class, $chunkCollection::class);
-        self::assertSame(\yii\mongodb\Database::class, $chunkCollection->database::class);
+        self::assertSame(Collection::class, $chunkCollection::class);
+        self::assertSame(Database::class, $chunkCollection->database::class);
     }
 
     public function testGetFileCollection(): void
     {
         $collection = $this->getConnection()->getFileCollection();
         $fileCollection = $collection->getFileCollection();
-        self::assertSame(\yii\mongodb\Collection::class, $fileCollection::class);
-        self::assertSame(\yii\mongodb\Database::class, $fileCollection->database::class);
+        self::assertSame(Collection::class, $fileCollection::class);
+        self::assertSame(Database::class, $fileCollection->database::class);
     }
 
     public function testEnsureIndexes(): void
@@ -80,7 +82,7 @@ final class CollectionTest extends TestCase
         self::assertInstanceOf(ObjectID::class, $id);
 
         $files = $this->findAll($collection);
-        $this->assertEquals(1, count($files));
+        $this->assertCount(1, $files);
 
         $file = $files[0];
         $this->assertEquals(basename($filename), $file['filename']);
@@ -96,7 +98,7 @@ final class CollectionTest extends TestCase
         self::assertInstanceOf(ObjectID::class, $id);
 
         $files = $this->findAll($collection);
-        $this->assertEquals(1, count($files));
+        $this->assertCount(1, $files);
 
         /* @var $file Download */
         $file = $files[0];

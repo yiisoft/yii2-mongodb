@@ -7,6 +7,7 @@ Yii Framework 2 mongodb extension Change Log
 - Bug #303: Limit `Query::one()` and `Query::scalar()` to one document to avoid loading all matches into memory (@s1lver)
 - Bug #312: Keep generated `_id` values in `ActiveFixture::load()` so models can be retrieved by alias (Lisio)
 - Bug #345: Fix PHP process crash on an empty collection name by throwing `yii\base\InvalidArgumentException` in `Database::getCollection()` and `Command::query()` (omarkhan2217)
+- Enh #430: Support binary read and write modes (`rb` and `wb`) in the GridFS stream wrapper (@s1lver)
 - Enh #290: Optimize `Query::exists()` by requesting only one `_id` without sorting (@s1lver)
 - Enh #427: Require ext-mongodb 2.6.0 and MongoDB server 4.4 or later (@s1lver)
 - Enh #427: The minimum supported PHP version is 8.3 (@s1lver)

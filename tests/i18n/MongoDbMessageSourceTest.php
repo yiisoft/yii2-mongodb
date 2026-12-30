@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace yiiunit\extensions\mongodb\i18n;
 
 use PHPUnit\Framework\Attributes\Depends;
+use yii\caching\ArrayCache;
 use yii\i18n\I18N;
 use yii\mongodb\i18n\MongoDbMessageSource;
 use yiiunit\extensions\mongodb\TestCase;
@@ -150,7 +151,7 @@ final class MongoDbMessageSourceTest extends TestCase
 
     public function testSharedTranslationCache(): void
     {
-        $cache = new \yii\caching\ArrayCache();
+        $cache = new ArrayCache();
         $config = ['db' => $this->getConnection(), 'cache' => $cache, 'enableCaching' => true];
         $collection = $this->getConnection()->getCollection('message');
         $collection->insert(['category' => 'test', 'language' => 'de', 'messages' => ['Bye' => 'Tschüss']]);

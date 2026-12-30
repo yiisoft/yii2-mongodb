@@ -12,6 +12,8 @@ namespace yiiunit\extensions\mongodb\console\controllers;
 
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
+use yii\BaseYii;
+use yii\console\Application;
 use yii\helpers\FileHelper;
 use yii\mongodb\Exception;
 use yii\mongodb\Migration;
@@ -96,8 +98,8 @@ final class MigrateControllerTest extends TestCase
      */
     protected function createMigrateController(array $config = []): EchoMigrateController
     {
-        $module = \yii\BaseYii::$app;
-        self::assertInstanceOf(\yii\console\Application::class, $module);
+        $module = BaseYii::$app;
+        self::assertInstanceOf(Application::class, $module);
 
         $class = $this->migrateControllerClass;
         $migrateController = new $class('migrate', $module);
@@ -593,14 +595,14 @@ CODE;
     public function testFreshProtectsSystemCollections(): void
     {
         $command = $this->createMock(\yii\mongodb\Command::class);
-        $command->expects(self::once())->method('listCollections')->willReturn([
+        $command->expects($this->once())->method('listCollections')->willReturn([
             ['name' => 'system.users'], ['name' => 'system.roles'], ['name' => 'system.indexes'], ['name' => 'system.js'],
         ]);
-        $command->expects(self::once())->method('delete')->with('system.js', []);
-        $command->expects(self::never())->method('dropIndexes');
+        $command->expects($this->once())->method('delete')->with('system.js', []);
+        $command->expects($this->never())->method('dropIndexes');
         $connection = $this->getMockBuilder(\yii\mongodb\Connection::class)
             ->setConstructorArgs([['defaultDatabaseName' => 'test']])->onlyMethods(['createCommand'])->getMock();
-        $connection->expects(self::exactly(2))->method('createCommand')->willReturn($command);
+        $connection->expects($this->exactly(2))->method('createCommand')->willReturn($command);
         $controller = $this->createMigrateController(['db' => $connection]);
         $this->expectOutputRegex('/system.users skipped.*system.roles skipped.*system.indexes skipped.*system.js truncated/s');
         $this->invokeMethod($controller, 'truncateDatabase');

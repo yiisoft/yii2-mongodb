@@ -20,13 +20,12 @@ class AuthorRule extends Rule
     public $name = 'isAuthor';
     public bool $reallyReally = false;
 
-
     /**
      * {@inheritdoc}
      * @param array<string, mixed> $params
      */
     public function execute($user, $item, $params): bool
     {
-        return $params['authorID'] == $user;
+        return $params['authorID'] === $user;
     }
 }

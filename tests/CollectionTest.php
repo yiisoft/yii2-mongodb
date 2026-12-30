@@ -10,9 +10,11 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb;
 
+use MongoDB\BSON\Binary;
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
 use MongoDB\Driver\Cursor;
+use yii\mongodb\Exception;
 
 final class CollectionTest extends TestCase
 {
@@ -88,7 +90,7 @@ final class CollectionTest extends TestCase
         foreach ($cursor as $row) {
             $rows[] = $row;
         }
-        $this->assertEquals(1, count($rows));
+        $this->assertCount(1, $rows);
         self::assertIsArray($rows[0]);
         $this->assertEquals($id, $rows[0]['_id']);
     }
@@ -159,7 +161,7 @@ final class CollectionTest extends TestCase
         $this->assertEquals(1, $count);
 
         $rows = $this->findAll($collection);
-        $this->assertEquals(0, count($rows));
+        $this->assertCount(0, $rows);
     }
 
     #[Depends('testBatchInsert')]
@@ -186,7 +188,7 @@ final class CollectionTest extends TestCase
         $this->assertEquals(2, $count);
 
         $rows = $this->findAll($collection);
-        $this->assertEquals(1, count($rows));
+        $this->assertCount(1, $rows);
     }
 
     #[Depends('testFindAll')]
@@ -229,7 +231,7 @@ final class CollectionTest extends TestCase
         $initial = ['items' => []];
         $reduce = 'function (obj, prev) { prev.items.push(obj.name); }';
         // MongoDB removed group in 4.2. The driver error must reach the caller.
-        $this->expectException(\yii\mongodb\Exception::class);
+        $this->expectException(Exception::class);
         $this->expectExceptionCode(59); // CommandNotFound
         $collection->group($keys, $initial, $reduce);
     }
@@ -283,10 +285,10 @@ final class CollectionTest extends TestCase
         self::assertIsArray($result);
         $this->assertEquals('customer 3', $result['name']);
         $this->assertEquals('Minsk', $result['city']);
-        $this->assertTrue(!isset($result['status']));
+        $this->assertNotTrue(isset($result['status']));
 
         // Test exceptions
-        $this->expectException('\yii\mongodb\Exception');
+        $this->expectException(Exception::class);
         $collection->findAndModify(['name' => 'customer 1'], ['$wrongOperator' => ['status' => 1]]);
     }
 
@@ -397,7 +399,7 @@ final class CollectionTest extends TestCase
         ];
         $this->assertTrue($collection->createIndex($columns));
         $indexInfo = $collection->listIndexes();
-        $this->assertEquals(2, count($indexInfo));
+        $this->assertCount(2, $indexInfo);
     }
 
     #[Depends('testCreateIndex')]
@@ -408,9 +410,9 @@ final class CollectionTest extends TestCase
         $collection->createIndex('name');
         $this->assertTrue($collection->dropIndex('name'));
         $indexInfo = $collection->listIndexes();
-        $this->assertEquals(1, count($indexInfo));
+        $this->assertCount(1, $indexInfo);
 
-        $this->expectException('\yii\mongodb\Exception');
+        $this->expectException(Exception::class);
         $collection->dropIndex('name');
     }
 
@@ -429,7 +431,7 @@ final class CollectionTest extends TestCase
 
         $this->assertTrue($collection->dropIndex($columns));
         $indexInfo = $collection->listIndexes();
-        $this->assertEquals(1, count($indexInfo));
+        $this->assertCount(1, $indexInfo);
     }
 
     #[Depends('testCreateIndex')]
@@ -439,7 +441,7 @@ final class CollectionTest extends TestCase
         $collection->createIndex('name');
         $this->assertEquals(2, $collection->dropAllIndexes());
         $indexInfo = $collection->listIndexes();
-        $this->assertEquals(1, count($indexInfo));
+        $this->assertCount(1, $indexInfo);
     }
 
     public function testCreateIndexes(): void
@@ -451,7 +453,7 @@ final class CollectionTest extends TestCase
         ];
         $this->assertTrue($collection->createIndexes($columns));
         $indexInfo = $collection->listIndexes();
-        $this->assertEquals(3, count($indexInfo));
+        $this->assertCount(3, $indexInfo);
     }
 
     #[Depends('testCreateIndexes')]
@@ -473,7 +475,7 @@ final class CollectionTest extends TestCase
         $collection->dropIndexes('to_be_dropped');
 
         $indexInfo = $collection->listIndexes();
-        $this->assertEquals(2, count($indexInfo));
+        $this->assertCount(2, $indexInfo);
     }
 
     #[Depends('testInsert')]
@@ -512,7 +514,7 @@ final class CollectionTest extends TestCase
         $data = [
             'name' => 'customer 1',
             'address' => 'customer 1 address',
-            'binData' => new \MongoDB\BSON\Binary($contents, 2),
+            'binData' => new Binary($contents, 2),
         ];
         $id = $collection->insert($data);
         self::assertInstanceOf(ObjectID::class, $id);
@@ -541,11 +543,11 @@ final class CollectionTest extends TestCase
         $collection->batchInsert($rows);
 
         $rows = $collection->distinct('status');
-        $this->assertFalse($rows === false);
+        $this->assertNotFalse($rows);
         $this->assertCount(2, $rows);
 
         $rows = $collection->distinct('status', ['status' => 1]);
-        $this->assertFalse($rows === false);
+        $this->assertNotFalse($rows);
         $this->assertCount(1, $rows);
     }
 
