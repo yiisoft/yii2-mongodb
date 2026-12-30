@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace yiiunit\extensions\mongodb;
 
 use Yii;
+use yii\mongodb\ActiveRecord;
 use yii\mongodb\gii\model\Generator;
 use yii\web\Application;
 use yii\widgets\ActiveForm;
@@ -53,7 +54,7 @@ final class GeneratorTest extends TestCase
         self::assertTrue($file->save());
         require $file->path;
         $class = $generator->ns . '\\' . $generator->modelClass;
-        self::assertTrue(is_subclass_of($class, \yii\mongodb\ActiveRecord::class));
+        self::assertTrue(is_subclass_of($class, ActiveRecord::class));
         $model = new $class();
         $model->setAttributes(['name' => 'book', 'owner_id' => 7]);
         self::assertSame('Owner ID', $model->getAttributeLabel('owner_id'));

@@ -10,8 +10,14 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb;
 
+use DomainException;
 use MongoDB\BSON\Javascript;
+use MongoDB\BSON\ObjectId;
+use MongoDB\BSON\Unserializable;
+use MongoDB\Driver\Exception\BulkWriteException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Stringable;
+use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\base\InvalidParamException;
 use yii\mongodb\Connection;
@@ -85,7 +91,7 @@ final class DatabaseOperationsTest extends TestCase
         } catch (Exception $e) {
             self::assertSame(11000, $e->getCode());
             self::assertSame('MongoDB Exception', $e->getName());
-            self::assertInstanceOf(\MongoDB\Driver\Exception\BulkWriteException::class, $e->getPrevious());
+            self::assertInstanceOf(BulkWriteException::class, $e->getPrevious());
         }
     }
 
@@ -130,7 +136,7 @@ final class DatabaseOperationsTest extends TestCase
         self::assertSame(1, $query->where(['regex', 'sku', '^a'])->count('*', $db));
         self::assertSame(1, $query->where(['not', '_id', (string) $id])->count('*', $db));
         self::assertSame(1, $query->where(['in', ['_id', 'sku'], [['_id' => (string) $id, 'sku' => 'abc']]])->count('*', $db));
-        $key = new class((string) $id) implements \Stringable {
+        $key = new class((string) $id) implements Stringable {
             public function __construct(private string $id)
             {
             }
@@ -146,7 +152,7 @@ final class DatabaseOperationsTest extends TestCase
 
     public function testInvalidWhere(): void
     {
-        $this->expectException(\yii\base\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         (new Query())->from('inventory')->where('invalid')->all($this->getConnection());
     }
 
@@ -188,7 +194,7 @@ final class DatabaseOperationsTest extends TestCase
         $collection = $db->getCollection('inventory');
         $options = ['writeConcern' => 0];
         $id = $collection->insert(['sku' => 'a'], [], $options);
-        self::assertInstanceOf(\MongoDB\BSON\ObjectId::class, $id);
+        self::assertInstanceOf(ObjectId::class, $id);
         $rows = $collection->batchInsert([['sku' => 'b'], ['sku' => 'c']], [], $options);
         self::assertSame(3, $collection->count(['_id' => [$id, $rows[0]['_id'], $rows[1]['_id']]]));
     }
@@ -227,13 +233,13 @@ final class DatabaseOperationsTest extends TestCase
     }
 }
 
-final class StockRow implements \MongoDB\BSON\Unserializable
+final class StockRow implements Unserializable
 {
     /** @param array<string, mixed> $data */
     public function bsonUnserialize(array $data): void
     {
         if ($data['qty'] < 0) {
-            throw new \DomainException('Negative stock');
+            throw new DomainException('Negative stock');
         }
     }
 }

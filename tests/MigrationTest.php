@@ -12,6 +12,8 @@ namespace yiiunit\extensions\mongodb;
 
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
+use yii\di\Instance;
+use yii\mongodb\Connection;
 
 final class MigrationTest extends TestCase
 {
@@ -74,11 +76,11 @@ final class MigrationTest extends TestCase
         self::assertInstanceOf(ObjectID::class, $id);
 
         $migration->update('customer', ['_id' => $id], ['name' => 'new name']);
-        list($row) = $this->findAll($this->getConnection()->getCollection('customer'));
+        [$row] = $this->findAll($this->getConnection()->getCollection('customer'));
         $this->assertEquals('new name', $row['name']);
 
         $migration->save('customer', ['_id' => $id, 'name' => 'save']);
-        list($row) = $this->findAll($this->getConnection()->getCollection('customer'));
+        [$row] = $this->findAll($this->getConnection()->getCollection('customer'));
         $this->assertEquals('save', $row['name']);
 
         $rows = $migration->batchInsert('customer', [
@@ -110,7 +112,7 @@ final class MigrationTest extends TestCase
         $migration = new class(['db' => $this->getConnection()]) extends \yii\mongodb\Migration {
             public function up(): bool
             {
-                $db = \yii\di\Instance::ensure($this->db, \yii\mongodb\Connection::class);
+                $db = Instance::ensure($this->db, Connection::class);
                 $this->createCollection([$db->getDefaultDatabaseName(), 'customer']);
                 return true;
             }

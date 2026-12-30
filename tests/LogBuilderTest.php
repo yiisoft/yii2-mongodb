@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb;
 
+use MongoDB\BSON\Decimal128;
+use MongoDB\BSON\MinKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use MongoDB\BSON\Javascript;
 use MongoDB\BSON\ObjectID;
@@ -50,13 +52,13 @@ final class LogBuilderTest extends TestCase
     public function testEncodeData(mixed $data, string $expectedResult): void
     {
         $logBuilder = $this->getConnection()->getLogBuilder();
-        $this->assertTrue(strcasecmp($expectedResult, $logBuilder->encodeData($data)) === 0);
+        $this->assertSame(0, strcasecmp($expectedResult, $logBuilder->encodeData($data)));
     }
 
     public function testBsonLogValues(): void
     {
         $builder = $this->getConnection()->getLogBuilder();
-        $encoded = $builder->encodeData([new \MongoDB\BSON\MinKey(), new \MongoDB\BSON\Decimal128('1.20')]);
-        self::assertSame([\MongoDB\BSON\MinKey::class, \MongoDB\BSON\Decimal128::class . '(...)'], json_decode($encoded));
+        $encoded = $builder->encodeData([new MinKey(), new Decimal128('1.20')]);
+        self::assertSame([MinKey::class, Decimal128::class . '(...)'], json_decode($encoded));
     }
 }

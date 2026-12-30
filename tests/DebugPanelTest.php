@@ -11,6 +11,8 @@ declare(strict_types=1);
 namespace yiiunit\extensions\mongodb;
 
 use Yii;
+use yii\base\InvalidConfigException;
+use yii\console\Controller;
 use yii\debug\controllers\DefaultController;
 use yii\debug\LogTarget;
 use yii\debug\Module;
@@ -30,9 +32,9 @@ final class DebugPanelTest extends TestCase
     public function testRequiresDebugController(): void
     {
         $this->mockApplication();
-        $controller = new \yii\console\Controller('other', Yii::$app);
+        $controller = new Controller('other', Yii::$app);
         $action = new ExplainAction('explain', $controller);
-        $this->expectException(\yii\base\InvalidConfigException::class);
+        $this->expectException(InvalidConfigException::class);
         $action->run(0, 'unknown');
     }
 

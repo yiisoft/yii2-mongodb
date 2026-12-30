@@ -18,6 +18,7 @@ use yii\mongodb\file\Collection as FileCollection;
 use yii\mongodb\Connection;
 use yii\mongodb\Database;
 use yii\mongodb\QueryBuilder;
+use yii\mongodb\Exception;
 
 final class ConnectionTest extends TestCase
 {
@@ -50,7 +51,7 @@ final class ConnectionTest extends TestCase
 
         $connection = new Connection();
         $connection->dsn = 'unknown::memory:';
-        $this->expectException('yii\mongodb\Exception');
+        $this->expectException(Exception::class);
         $connection->open();
     }
 
@@ -64,10 +65,10 @@ final class ConnectionTest extends TestCase
         $this->assertSame($connection->defaultDatabaseName, $database->name);
 
         $database2 = $connection->getDatabase($connection->defaultDatabaseName);
-        $this->assertTrue($database === $database2);
+        $this->assertSame($database, $database2);
 
         $databaseRefreshed = $connection->getDatabase($connection->defaultDatabaseName, true);
-        $this->assertFalse($database === $databaseRefreshed);
+        $this->assertNotSame($database, $databaseRefreshed);
     }
 
     /**
@@ -121,10 +122,10 @@ final class ConnectionTest extends TestCase
         self::assertSame(Collection::class, $collection::class);
 
         $collection2 = $connection->getCollection('customer');
-        $this->assertTrue($collection === $collection2);
+        $this->assertSame($collection, $collection2);
 
         $collection2 = $connection->getCollection('customer', true);
-        $this->assertFalse($collection === $collection2);
+        $this->assertNotSame($collection, $collection2);
     }
 
     #[Depends('testGetDefaultDatabase')]
@@ -136,10 +137,10 @@ final class ConnectionTest extends TestCase
         self::assertSame(FileCollection::class, $collection::class);
 
         $collection2 = $connection->getFileCollection('testfs');
-        $this->assertTrue($collection === $collection2);
+        $this->assertSame($collection, $collection2);
 
         $collection2 = $connection->getFileCollection('testfs', true);
-        $this->assertFalse($collection === $collection2);
+        $this->assertNotSame($collection, $collection2);
     }
 
     public function testGetQueryBuilder(): void

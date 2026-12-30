@@ -10,8 +10,11 @@ declare(strict_types=1);
 
 namespace yiiunit\extensions\mongodb;
 
+use ReflectionMethod;
+use yii\BaseYii;
 use yii\helpers\ArrayHelper;
 use yii\helpers\FileHelper;
+use yii\mongodb\Collection;
 use yii\mongodb\Connection;
 use yii\mongodb\Exception;
 
@@ -48,9 +51,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     #[\Override]
     protected function tearDown(): void
     {
-        if ($this->mongodb) {
-            $this->mongodb->close();
-        }
+        $this->mongodb?->close();
         $this->destroyApplication();
         $this->removeTestFilePath();
         parent::tearDown();
@@ -89,9 +90,9 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 
     protected function getVendorPath(): string
     {
-        $vendor = dirname(dirname(__DIR__)) . '/vendor';
+        $vendor = dirname(__DIR__, 2) . '/vendor';
         if (!is_dir($vendor)) {
-            $vendor = dirname(dirname(dirname(dirname(__DIR__))));
+            $vendor = dirname(__DIR__, 4);
         }
         return $vendor;
     }
@@ -101,13 +102,13 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      */
     protected function destroyApplication(): void
     {
-        \yii\BaseYii::$app = null;
+        BaseYii::$app = null;
     }
 
     /**
      * @param  bool $reset whether to clean up the test database
      * @param  bool $open  whether to open test database
-     * @return \yii\mongodb\Connection
+     * @return Connection
      */
     public function getConnection(bool $reset = false, bool $open = true): Connection
     {
@@ -164,12 +165,12 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 
     /**
      * Finds all records in collection.
-     * @param  \yii\mongodb\Collection $collection
+     * @param  Collection $collection
      * @param  array<array-key, mixed>                   $condition
      * @param  array<array-key, mixed>                   $fields
      * @return array<array-key, mixed>                   rows
      */
-    protected function findAll(\yii\mongodb\Collection $collection, array $condition = [], array $fields = []): array
+    protected function findAll(Collection $collection, array $condition = [], array $fields = []): array
     {
         $cursor = $collection->find($condition, $fields);
         $result = [];
@@ -218,6 +219,6 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      */
     protected function invokeMethod(object $object, string $method, array $args = []): mixed
     {
-        return (new \ReflectionMethod($object, $method))->invokeArgs($object, $args);
+        return (new ReflectionMethod($object, $method))->invokeArgs($object, $args);
     }
 }

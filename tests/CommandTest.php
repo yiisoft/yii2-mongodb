@@ -15,6 +15,7 @@ use MongoDB\BSON\ObjectID;
 use MongoDB\Driver\Cursor;
 use yii\base\InvalidArgumentException;
 use yii\helpers\ArrayHelper;
+use yii\mongodb\Exception;
 
 final class CommandTest extends TestCase
 {
@@ -98,7 +99,7 @@ final class CommandTest extends TestCase
         $result = $command->dropIndexes('customer', '*');
         $this->assertEquals(2, $result['nIndexesWas']);
 
-        $this->expectException('yii\mongodb\Exception');
+        $this->expectException(Exception::class);
         $this->expectExceptionMessage('index not found with name');
         $command->dropIndexes('customer', 'desc_index');
     }
@@ -237,10 +238,10 @@ final class CommandTest extends TestCase
         self::assertIsArray($result);
         $this->assertEquals('customer 3', $result['name']);
         $this->assertEquals('Minsk', $result['city']);
-        $this->assertTrue(!isset($result['status']));
+        $this->assertNotTrue(isset($result['status']));
 
         // Test exceptions
-        $this->expectException('\yii\mongodb\Exception');
+        $this->expectException(Exception::class);
         $connection->createCommand()->findAndModify('customer', ['name' => 'customer 1'], ['$wrongOperator' => ['status' => 1]]);
     }
 

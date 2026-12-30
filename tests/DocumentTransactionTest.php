@@ -11,8 +11,10 @@ declare(strict_types=1);
 namespace yiiunit\extensions\mongodb;
 
 use MongoDB\BSON\ObjectId;
+use yii\base\ModelEvent;
 use yii\db\StaleObjectException;
 use yii\mongodb\ActiveRecord;
+use yii\mongodb\Connection;
 use yii\mongodb\Exception;
 
 final class DocumentTransactionTest extends TestCase
@@ -71,7 +73,7 @@ final class DocumentTransactionTest extends TestCase
         self::assertFalse($record->insert());
         self::assertFalse($record->update());
         $record->title = 'cancelled';
-        $cancel = static function (\yii\base\ModelEvent $event): void {
+        $cancel = static function (ModelEvent $event): void {
             $event->isValid = false;
         };
         $record->on(ActiveRecord::EVENT_BEFORE_INSERT, $cancel);
@@ -119,7 +121,7 @@ final class DocumentTransactionTest extends TestCase
     {
         $this->requireReplicaSet();
         $id = VersionedDocument::getCollection()->insert(['title' => 'initial']);
-        $other = new \yii\mongodb\Connection($this->mongoDbConfig);
+        $other = new Connection($this->mongoDbConfig);
         $other->startTransaction();
         try {
             VersionedDocument::LockDocument($id, 'lock', [], $other);

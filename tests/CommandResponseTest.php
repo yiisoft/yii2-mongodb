@@ -29,10 +29,10 @@ final class CommandResponseTest extends TestCase
         self::assertSame(0, $result->getInsertedCount());
         $command = $this->getMockBuilder(Command::class)->setConstructorArgs([['db' => $db]])
             ->onlyMethods(['executeBatch'])->getMock();
-        $command->expects(self::exactly(2))->method('executeBatch')->willReturn(['result' => $result, 'insertedIds' => []]);
+        $command->expects($this->exactly(2))->method('executeBatch')->willReturn(['result' => $result, 'insertedIds' => []]);
         $connection = $this->getMockBuilder(Connection::class)->setConstructorArgs([['dsn' => $db->dsn]])
             ->onlyMethods(['createCommand'])->getMock();
-        $connection->expects(self::exactly(2))->method('createCommand')->willReturn($command);
+        $connection->expects($this->exactly(2))->method('createCommand')->willReturn($command);
         $previous = ActiveRecord::$db;
         ActiveRecord::$db = $connection;
         try {
@@ -55,7 +55,7 @@ final class CommandResponseTest extends TestCase
         $cursor->method('toArray')->willReturn([['retval' => $rows, 'ok' => 1]]);
         $command = $this->getMockBuilder(Command::class)->setConstructorArgs([['db' => $this->getConnection()]])
             ->onlyMethods(['execute'])->getMock();
-        $command->expects(self::once())->method('execute')->willReturn($cursor);
+        $command->expects($this->once())->method('execute')->willReturn($cursor);
         self::assertSame($rows, $command->group('inventory', ['category'], ['count' => 0], 'function(doc, result) { result.count++; }'));
     }
 }

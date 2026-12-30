@@ -17,6 +17,7 @@ use MongoDB\Driver\Monitoring\CommandSucceededEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use MongoDB\BSON\ObjectID;
+use stdClass;
 use yii\base\InvalidArgumentException;
 use yii\mongodb\Query;
 
@@ -74,7 +75,7 @@ final class QueryRunTest extends TestCase
         $connection = $this->getConnection();
         $query = new Query();
         $rows = $query->from('customer')->all($connection);
-        $this->assertEquals(10, count($rows));
+        $this->assertCount(10, $rows);
     }
 
     public function testGetCollectionWithoutFrom(): void
@@ -103,7 +104,7 @@ final class QueryRunTest extends TestCase
         $rows = $query->from('customer')
             ->where(['name' => 'name1'])
             ->all($connection);
-        $this->assertEquals(1, count($rows));
+        $this->assertCount(1, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
     }
 
@@ -114,7 +115,7 @@ final class QueryRunTest extends TestCase
         $rows = $query->from('customer')
             ->indexBy('name')
             ->all($connection);
-        $this->assertEquals(10, count($rows));
+        $this->assertCount(10, $rows);
         $this->assertNotEmpty($rows['name1']);
     }
 
@@ -127,7 +128,7 @@ final class QueryRunTest extends TestCase
                 'name' => ['name1', 'name5']
             ])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
         $this->assertEquals('name5', $rows[1]['name']);
     }
@@ -140,13 +141,13 @@ final class QueryRunTest extends TestCase
         $rows = $query->from('customer')
             ->where(['not in', 'name', ['name1', 'name5']])
             ->all($connection);
-        $this->assertEquals(8, count($rows));
+        $this->assertCount(8, $rows);
 
         $query = new Query();
         $rows = $query->from('customer')
             ->where(['not in', 'name', ['name1']])
             ->all($connection);
-        $this->assertEquals(9, count($rows));
+        $this->assertCount(9, $rows);
     }
 
     #[Depends('testInCondition')]
@@ -165,7 +166,7 @@ final class QueryRunTest extends TestCase
                 ]
             ])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
         $this->assertEquals('name3', $rows[1]['name']);
     }
@@ -178,7 +179,7 @@ final class QueryRunTest extends TestCase
             ->where(['name' => 'name1'])
             ->orWhere(['address' => 'address5'])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
         $this->assertEquals('address5', $rows[1]['address']);
     }
@@ -193,7 +194,7 @@ final class QueryRunTest extends TestCase
             ])
             ->andWhere(['name' => 'name1'])
             ->all($connection);
-        $this->assertEquals(1, count($rows));
+        $this->assertCount(1, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
     }
 
@@ -208,7 +209,7 @@ final class QueryRunTest extends TestCase
             ->andWhere(['LIKE', 'name', 'me1'])
             ->andWhere(['name' => 'name10'])
             ->all($connection);
-        $this->assertEquals(1, count($rows));
+        $this->assertCount(1, $rows);
         $this->assertEquals('name10', $rows[0]['name']);
     }
 
@@ -228,7 +229,7 @@ final class QueryRunTest extends TestCase
                 ['name' => 'name6']
             ])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
         $this->assertEquals('name6', $rows[1]['name']);
     }
@@ -260,7 +261,7 @@ final class QueryRunTest extends TestCase
         $rows = $query->from('customer')
             ->where(['_id' => $row['_id']->__toString()])
             ->all($connection);
-        $this->assertEquals(1, count($rows));
+        $this->assertCount(1, $rows);
     }
 
     public function testRegex(): void
@@ -270,7 +271,7 @@ final class QueryRunTest extends TestCase
         $rows = $query->from('customer')
             ->where(['REGEX', 'name', '/me1/'])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
         $this->assertEquals('name10', $rows[1]['name']);
     }
@@ -283,7 +284,7 @@ final class QueryRunTest extends TestCase
         $rows = $query->from('customer')
             ->where(['LIKE', 'name', 'me1'])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
         $this->assertEquals('name10', $rows[1]['name']);
 
@@ -302,19 +303,19 @@ final class QueryRunTest extends TestCase
         $rows = $query->from('customer')
             ->where(['$gt', 'status', 8])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
 
         $query = new Query();
         $rows = $query->from('customer')
             ->where(['>', 'status', 8])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
 
         $query = new Query();
         $rows = $query->from('customer')
             ->where(['<=', 'status', 3])
             ->all($connection);
-        $this->assertEquals(3, count($rows));
+        $this->assertCount(3, $rows);
     }
 
     public function testNot(): void
@@ -325,19 +326,19 @@ final class QueryRunTest extends TestCase
         $rows = $query->from('customer')
             ->where(['not', 'status', ['$gte' => 10]])
             ->all($connection);
-        $this->assertEquals(9, count($rows));
+        $this->assertCount(9, $rows);
 
         $query = new Query();
         $rows = $query->from('customer')
             ->where(['not', 'name', 'name1'])
             ->all($connection);
-        $this->assertEquals(9, count($rows));
+        $this->assertCount(9, $rows);
 
         $query = new Query();
         $rows = $query->from('customer')
             ->where(['not', 'name', null])
             ->all($connection);
-        $this->assertEquals(10, count($rows));
+        $this->assertCount(10, $rows);
     }
 
     public function testExists(): void
@@ -409,7 +410,7 @@ final class QueryRunTest extends TestCase
 
         self::assertSame(1, $monitor->documents);
         $find = $monitor->find;
-        self::assertInstanceOf(\stdClass::class, $find);
+        self::assertInstanceOf(stdClass::class, $find);
         self::assertSame(1, $find->limit);
         self::assertSame(2, $find->skip);
         self::assertEquals($original, $query);
@@ -449,7 +450,6 @@ final class QueryRunTest extends TestCase
         $this->assertEquals($searchName, $row['name']);
 
         $searchName = 'name7';
-        $newName = 'new name';
         $row = $query->from('customer')
             ->where(['name' => $searchName])
             ->modify(['$set' => ['name' => $newName]], ['new' => true], $connection);
@@ -472,18 +472,12 @@ final class QueryRunTest extends TestCase
         $connection = $this->getConnection();
         $query = new Query();
         $rows = $query->from('customer')
-            /*->where([
-                'name' => [
-                    0 => 'name1',
-                    15 => 'name5'
-                ]
-            ])*/
             ->where(['in', 'name', [
                 10 => 'name1',
                 15 => 'name5'
             ]])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
         $this->assertEquals('name1', $rows[0]['name']);
         $this->assertEquals('name5', $rows[1]['name']);
 
@@ -495,7 +489,7 @@ final class QueryRunTest extends TestCase
                 15 => $rows[1]['_id']
             ]])
             ->all($connection);
-        $this->assertEquals(2, count($rows));
+        $this->assertCount(2, $rows);
     }
 
     /**
@@ -532,7 +526,7 @@ final class QueryRunTest extends TestCase
             ->from('customer')
             ->andWhere(['status' => -1])
             ->scalar($connection);
-        $this->assertSame(false, $result);
+        $this->assertFalse($result);
 
         $result = (new Query())
             ->select(['name'])
@@ -638,13 +632,13 @@ final class QueryRunTest extends TestCase
             ->from('customer')
             ->emulateExecution()
             ->one($db);
-        $this->assertSame(false, $row);
+        $this->assertFalse($row);
 
         $exists = (new Query())
             ->from('customer')
             ->emulateExecution()
             ->exists($db);
-        $this->assertSame(false, $exists);
+        $this->assertFalse($exists);
 
         $count = (new Query())
             ->from('customer')
@@ -668,20 +662,20 @@ final class QueryRunTest extends TestCase
             ->from('customer')
             ->emulateExecution()
             ->max('id', $db);
-        $this->assertSame(null, $max);
+        $this->assertNull($max);
 
         $min = (new Query())
             ->from('customer')
             ->emulateExecution()
             ->min('id', $db);
-        $this->assertSame(null, $min);
+        $this->assertNull($min);
 
         $scalar = (new Query())
             ->select(['id'])
             ->from('customer')
             ->emulateExecution()
             ->scalar($db);
-        $this->assertSame(null, $scalar);
+        $this->assertNull($scalar);
 
         $column = (new Query())
             ->select(['id'])
@@ -695,7 +689,7 @@ final class QueryRunTest extends TestCase
             ->from('customer')
             ->emulateExecution()
             ->modify(['name' => 'new name'], [], $db);
-        $this->assertSame(null, $row);
+        $this->assertNull($row);
 
         $values = (new Query())
             ->select(['id'])
